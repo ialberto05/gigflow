@@ -8,6 +8,7 @@ COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/core/package.json packages/core/
+COPY e2e/package.json e2e/
 RUN npm ci --ignore-scripts
 COPY tsconfig.base.json ./
 COPY packages/core packages/core
@@ -22,6 +23,7 @@ COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/core/package.json packages/core/
+COPY e2e/package.json e2e/
 RUN npm ci --omit=dev --ignore-scripts --workspace @gigflow/api && npm cache clean --force
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY --from=build /app/apps/api/drizzle apps/api/drizzle
