@@ -106,6 +106,13 @@ export interface Shift {
   tipsCents: MinorUnits;
   /** Business miles driven during the shift, in tenths of a mile. */
   milesTenths: number;
+  /**
+   * Engaged time (accepted request -> completed), from the app's earnings
+   * statement. Optional; used for the California Prop 22 check.
+   */
+  engagedMinutes?: number | null;
+  /** Engaged miles, in tenths of a mile. Optional; for the Prop 22 check. */
+  engagedMilesTenths?: number | null;
 }
 
 export interface Expense {
