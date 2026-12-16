@@ -29,17 +29,17 @@ Delivered: [product docs](product/), monorepo, `@gigflow/core` with tests, Vite 
 - Rewrite the CSV importer. Fix the inherited bugs: module-level state that duplicates data across imports, no quoted-field support, `\r` line endings, and a crash on a trailing transfer row.
 - Vitest. CI on currently supported Node LTS versions: lint, typecheck, test with coverage, build, `npm audit`. Add Dependabot and CodeQL.
 
-## Phase 2: API, database and auth
+## Phase 2: Gig-worker MVP ✅
 
-- ADR: API framework (Fastify vs. Express) and ORM (Prisma vs. Drizzle).
-- PostgreSQL schema: users, accounts, transactions, categories, platforms, shifts/hours, mileage trips, tax profile. Versioned migrations and seed data.
-- Auth: email and password with Argon2 hashing and httpOnly, Secure, SameSite cookies. No tokens in `localStorage`.
-- Every query scoped to the signed-in user. Tests prove one user can't read another's data.
-- Zod validation shared between API and web. OpenAPI documentation. Rate limiting, CORS allow-list, security headers.
-- Exchange-rate endpoint ported from the old Lambda (HTTPS, server-side cache), if multi-currency is still wanted.
-- API integration tests against a real Postgres (Testcontainers or a CI service container).
+Delivered as a vertical slice through every layer instead of the layered plan below ([ADR 0007](adr/0007-phase-2-vertical-slice.md)): gig records, true profit and hourly pay, federal and California tax reserve, analytics, a Fastify + PostgreSQL API with session auth, the web app with dashboard and taxes screens, a one-click demo, and Docker/Render deployment. → [Report](phase-reports/phase-2.md)
+
+Changed from the original plan: scrypt instead of Argon2 ([ADR 0009](adr/0009-authentication-and-security.md)); PGlite instead of Testcontainers for database tests ([ADR 0008](adr/0008-api-and-persistence.md)); plain CSS and our own accessible charts instead of Tailwind, shadcn/ui and Recharts ([ADR 0010](adr/0010-web-app-and-charts.md)).
+
+Still open from the original Phase 2 list: OpenAPI documentation, shared zod schemas between API and web, exchange rates (multi-currency is not needed for the U.S. MVP).
 
 ## Phase 3: Core application
+
+Next: password reset and email verification, edit records in place, platform CSV import presets, and a decision on whether general accounts and transactions (the legacy app's scope) still belong in GigFlow.
 
 - Rebuild the dashboard, accounts, transactions (filters, search, bulk edit), reports and settings.
 - UI: Tailwind and shadcn/ui; charts with Recharts. Mobile-first, since gig workers live on their phones.
@@ -47,6 +47,8 @@ Delivered: [product docs](product/), monorepo, `@gigflow/core` with tests, Vite 
 - Accessibility: keyboard navigation, labels, contrast, automated axe checks.
 
 ## Phase 4: Gig-worker features
+
+Done in Phase 2: platforms, true hourly rate, mileage log, business expenses, quarterly tax set-aside. Remaining: California earnings check (Prop 22), irregular-income budget, platform CSV presets, due-date reminders.
 
 | Feature                   | Notes                                                                                                                                                        |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -62,6 +64,8 @@ Delivered: [product docs](product/), monorepo, `@gigflow/core` with tests, Vite 
 All tax rates, thresholds and dates live in a versioned `tax-config` file with source links (IRS, California FTB), so yearly updates are data changes. Every tax screen shows a "not tax advice" notice.
 
 ## Phase 5: Analytics, polish and launch
+
+Done in Phase 2: income volatility, best weekdays, seeded demo account, deployment configuration with health checks. Remaining: the items below.
 
 - **Insights (analytics skills):** income volatility (coefficient of variation), best days and hours by platform, expense-ratio trends, tax-readiness score. Methods documented in a short analysis write-up.
 - Seeded demo account so reviewers can try it in one click.

@@ -1,119 +1,118 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  expenseByTagReport,
-  expenseIncomeReport,
-  formatMoney
-} from '@gigflow/core';
-import { SAMPLE_TRANSACTIONS, SAMPLE_WEEK } from './sampleWeek';
-import './App.css';
+  NavLink,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation
+} from 'react-router';
+import { api } from './api';
+import { useCurrentUser } from './auth';
+import { Dashboard } from './pages/Dashboard';
+import { Login } from './pages/Login';
+import { Expenses, Mileage, Shifts } from './pages/Records';
+import { Settings } from './pages/Settings';
+import { Taxes } from './pages/Taxes';
 
-const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-const usd = (minor: number) => formatMoney(minor, 'USD');
-const weekday = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', {
-    weekday: 'short',
-    timeZone: 'UTC'
-  });
+const NAV = [
+  ['/', 'Dashboard'],
+  ['/shifts', 'Shifts'],
+  ['/expenses', 'Expenses'],
+  ['/mileage', 'Mileage'],
+  ['/taxes', 'Taxes'],
+  ['/settings', 'Settings']
+] as const;
 
-export function App() {
-  const report = expenseIncomeReport(SAMPLE_TRANSACTIONS, {
-    range: SAMPLE_WEEK,
-    granularity: 'day',
-    base: 'USD'
+function Layout() {
+  const { data: user } = useCurrentUser();
+  const queryClient = useQueryClient();
+  const { search } = useLocation();
+  const range = new URLSearchParams(search).get('range');
+  const logout = useMutation({
+    mutationFn: api.logout,
+    onSuccess: () => {
+      queryClient.clear();
+      queryClient.setQueryData(['me'], null);
+    }
   });
-  const spending = expenseByTagReport(SAMPLE_TRANSACTIONS, {
-    range: SAMPLE_WEEK,
-    base: 'USD'
-  });
-  const totals = {
-    earned: sum(report.income),
-    spent: sum(report.expense),
-    net: sum(report.net)
-  };
-
   return (
-    <>
+    <div className="shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <header className="topbar">
-        <img src="/favicon.svg" alt="" width={32} height={32} />
-        <span className="wordmark">GigFlow</span>
+        <span className="wordmark">
+          <img src="/favicon.svg" alt="" width={24} height={24} /> GigFlow
+        </span>
+        <nav aria-label="Main">
+          {NAV.map(([to, label]) => (
+            <NavLink
+              key={to}
+              to={
+                range && to !== '/taxes' && to !== '/settings'
+                  ? `${to}?range=${range}`
+                  : to
+              }
+              end={to === '/'}
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <span className="account">
+          {user?.isDemo && <span className="tag tag-demo">Demo</span>}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => logout.mutate()}
+          >
+            Sign out
+          </button>
+        </span>
       </header>
-      <main className="page">
-        <p className="eyebrow">Preview · sample data</p>
-        <h1>Your week at a glance</h1>
-        <p className="lede">
-          GigFlow is being rebuilt. This page runs a sample week through the new
-          money engine (<code>@gigflow/core</code>): every figure is calculated
-          in integer cents.
-        </p>
-
-        <section aria-label="Weekly totals" className="stats">
-          <Stat label="Earned" value={usd(totals.earned)} />
-          <Stat label="Spent" value={usd(totals.spent)} />
-          <Stat label="Net" value={usd(totals.net)} emphasis />
-        </section>
-
-        <div className="grid">
-          <section>
-            <h2>By day</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Day</th>
-                  <th scope="col" className="num">
-                    Earned
-                  </th>
-                  <th scope="col" className="num">
-                    Spent
-                  </th>
-                  <th scope="col" className="num">
-                    Net
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.buckets.map((day, i) => (
-                  <tr key={day}>
-                    <th scope="row">
-                      {weekday(day)}{' '}
-                      <span className="muted">{day.slice(5)}</span>
-                    </th>
-                    <td className="num">{usd(report.income[i] ?? 0)}</td>
-                    <td className="num">{usd(report.expense[i] ?? 0)}</td>
-                    <td className="num">{usd(report.net[i] ?? 0)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-          <section>
-            <h2>Spending by category</h2>
-            <ul className="tags">
-              {spending.map(({ tag, amount }) => (
-                <li key={tag}>
-                  <span>{tag}</span>
-                  <span className="num">{usd(amount)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
+      <main id="main" className="page">
+        <Outlet />
       </main>
-    </>
+      <footer className="footer">
+        GigFlow · estimates for planning, not tax advice · based on Money
+        Tracker by Anatoliy Yastreb (MIT)
+      </footer>
+    </div>
   );
 }
 
-function Stat({
-  label,
-  value,
-  emphasis = false
-}: {
-  label: string;
-  value: string;
-  emphasis?: boolean;
-}) {
+function RequireUser() {
+  const { data: user, isPending, error } = useCurrentUser();
+  if (isPending) return <p className="muted page">Loading…</p>;
+  if (error)
+    return (
+      <p className="error-banner page">
+        Can’t reach the GigFlow server. Try again in a moment.
+      </p>
+    );
+  return user ? <Layout /> : <Navigate to="/login" replace />;
+}
+
+function RedirectIfSignedIn() {
+  const { data: user, isPending } = useCurrentUser();
+  if (isPending) return null;
+  return user ? <Navigate to="/" replace /> : <Login />;
+}
+
+export function App() {
   return (
-    <div className={emphasis ? 'stat stat--emphasis' : 'stat'}>
-      <span className="stat__label">{label}</span>
-      <span className="stat__value">{value}</span>
-    </div>
+    <Routes>
+      <Route path="/login" element={<RedirectIfSignedIn />} />
+      <Route element={<RequireUser />}>
+        <Route index element={<Dashboard />} />
+        <Route path="shifts" element={<Shifts />} />
+        <Route path="expenses" element={<Expenses />} />
+        <Route path="mileage" element={<Mileage />} />
+        <Route path="taxes" element={<Taxes />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
   );
 }
