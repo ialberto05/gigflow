@@ -74,3 +74,78 @@ describe('Log a shift', () => {
     );
   });
 });
+
+describe('editing and deleting', () => {
+  const row = {
+    id: 'abc',
+    date: '2026-03-02',
+    platform: 'ubereats',
+    minutes: 225,
+    payCents: 106240,
+    tipsCents: 3810,
+    milesTenths: 542
+  };
+
+  it('loads a shift into the form and saves the changes with PUT', async () => {
+    const calls = mockApi({
+      'GET /api/shifts': () => ({ body: { items: [row] } }),
+      'PUT /api/shifts/abc': (body) => ({
+        body: { item: { id: 'abc', ...(body as object) } }
+      })
+    });
+    renderWithProviders(<Shifts />);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Edit Uber Eats shift on Mar 2, 2026'
+      })
+    );
+    expect(
+      screen.getByRole('form', { name: 'Edit shift' })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('App pay ($)')).toHaveValue('1062.40');
+    expect(screen.getByLabelText('Hours')).toHaveValue(3);
+    expect(screen.getByLabelText('Minutes')).toHaveValue(45);
+    expect(screen.getByLabelText('Miles driven')).toHaveValue('54.2');
+    fill('Tips ($)', '40');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'PUT')).toBe(true)
+    );
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+      date: '2026-03-02',
+      platform: 'ubereats',
+      minutes: 225,
+      payCents: 106240,
+      tipsCents: 4000,
+      milesTenths: 542
+    });
+    expect(
+      await screen.findByRole('form', { name: 'Log a shift' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Updated shift.');
+  });
+
+  it('asks for confirmation before deleting', async () => {
+    const calls = mockApi({
+      'GET /api/shifts': () => ({ body: { items: [row] } }),
+      'DELETE /api/shifts/abc': () => ({ status: 204 })
+    });
+    renderWithProviders(<Shifts />);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Delete Uber Eats shift on Mar 2, 2026'
+      })
+    );
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Confirm: delete Uber Eats shift on Mar 2, 2026'
+      })
+    );
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.method === 'DELETE' && c.path === '/api/shifts/abc')
+      ).toBe(true)
+    );
+  });
+});

@@ -133,6 +133,26 @@ export const api = {
     ),
   create: <K extends RecordKind>(kind: K, input: RecordTypes[K]['input']) =>
     request<{ item: RecordTypes[K]['row'] }>('POST', `/api/${kind}`, input),
+  update: <K extends RecordKind>(
+    kind: K,
+    id: string,
+    input: RecordTypes[K]['input']
+  ) =>
+    request<{ item: RecordTypes[K]['row'] }>(
+      'PUT',
+      `/api/${kind}/${encodeURIComponent(id)}`,
+      input
+    ),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ user: User }>('POST', '/api/account/password', {
+      currentPassword,
+      newPassword
+    }),
+  logoutAll: () => request<undefined>('POST', '/api/auth/logout-all'),
+  deleteAccount: (password?: string) =>
+    request<undefined>('DELETE', '/api/account', { password }),
+  /** Same-origin URL; the browser sends the session cookie and downloads the file. */
+  exportUrl: (kind: RecordKind) => `/api/export/${kind}`,
   remove: (kind: RecordKind, id: string) =>
     request<undefined>('DELETE', `/api/${kind}/${encodeURIComponent(id)}`)
 };

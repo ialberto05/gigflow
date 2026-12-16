@@ -16,6 +16,8 @@
   --focus: #2563eb;
   --danger: #b42318;
   --danger-bg: #fdecea;
+  --danger-solid: #b42318;
+  --success: #0f6b3a;
   --warning-ink: #8a4b00;
   --series: #0d9488;
   --series-negative: #dc3c3d;
@@ -50,6 +52,8 @@
     --focus: #60a5fa;
     --danger: #ff8a80;
     --danger-bg: #3b1715;
+    --danger-solid: #c4302b;
+    --success: #53c556;
     --warning-ink: #f5c26b;
     --series: #0d9488;
     --series-negative: #eb6263;
@@ -823,4 +827,121 @@ thead th {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* Phase 3: actions, settings, editing, phone tables */
+.button-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--axis);
+}
+.button-danger {
+  background: var(--danger-solid);
+  color: #ffffff;
+}
+.link-button.danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+.form-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.form-notice {
+  margin: 0;
+  color: var(--success);
+  font-size: 0.9rem;
+}
+.form-notice:empty {
+  display: none;
+}
+.record-form.is-editing {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+.records-table tr.is-editing td {
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+}
+.row-actions {
+  display: flex;
+  gap: 14px;
+  justify-content: flex-end;
+}
+.settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.stack p {
+  margin: 0;
+}
+h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 0;
+  list-style: none;
+}
+.danger-zone {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+}
+
+/* On phones, each table row becomes a labeled card: no sideways scrolling. */
+@media (max-width: 640px) {
+  .records-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .records-table,
+  .records-table tbody,
+  .records-table tr,
+  .records-table td {
+    display: block;
+    width: 100%;
+  }
+  .records-table tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .records-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    border: 0;
+    white-space: normal;
+    text-align: right;
+  }
+  .records-table td::before {
+    content: attr(data-label);
+    color: var(--ink-2);
+    text-align: left;
+  }
+  .records-table td.row-actions {
+    justify-content: flex-end;
+    padding-top: 8px;
+  }
+  .records-table td.row-actions::before {
+    content: none;
+  }
+  .row-note {
+    text-align: right;
+  }
 }

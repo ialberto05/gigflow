@@ -10,7 +10,13 @@ import {
   type Platform
 } from '@gigflow/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode
+} from 'react';
 import { ApiError, api, type RecordKind, type RecordTypes } from '../api';
 import { RangePicker } from '../components/RangePicker';
 import { hours, money, perHour, shortDate } from '../format';
@@ -25,6 +31,69 @@ const categoryOptions = Object.entries(EXPENSE_CATEGORIES) as [
   { label: string }
 ][];
 
+// ---------------------------------------------------------------------------
+// Form value conversion: text in, exact integers out (and back for editing).
+
+/** Parses a dollar amount into cents; throws a message for the user on bad input. */
+export function dollars(text: string, label: string, required = true): number {
+  if (!text.trim() && !required) return 0;
+  try {
+    const cents = parseAmount(text, 'USD');
+    if (cents < 0) throw new Error();
+    return cents;
+  } catch {
+    throw new Error(`${label}: enter an amount like 42.50`);
+  }
+}
+
+export function miles(text: string, label: string, required = true): number {
+  if (!text.trim() && !required) return 0;
+  try {
+    return parseMiles(text);
+  } catch {
+    throw new Error(`${label}: enter miles like 12.4`);
+  }
+}
+
+/** Cents as an input value: 6240 -> "62.40", 0 -> "". */
+const centsInput = (cents: number) => (cents ? (cents / 100).toFixed(2) : '');
+const milesInput = (tenths: number) =>
+  tenths ? formatMiles(tenths).replace(/,/g, '') : '';
+
+function errorText(error: unknown): string | null {
+  if (!error) return null;
+  if (error instanceof ApiError && error.issues.length) {
+    return error.issues.map((i) => `${i.path}: ${i.message}`).join(' ');
+  }
+  return error instanceof Error ? error.message : 'Something went wrong.';
+}
+
+const field = (form: FormData, name: string) => String(form.get(name) ?? '');
+
+// ---------------------------------------------------------------------------
+// Generic records page
+
+interface Column<Row> {
+  header: string;
+  cell: (row: Row) => ReactNode;
+  numeric?: boolean;
+}
+
+interface RecordConfig<K extends RecordKind> {
+  kind: K;
+  title: string;
+  /** e.g. "shift": used in "Log a shift", "Edit shift". */
+  noun: string;
+  addTitle: string;
+  listTitle: string;
+  intro?: ReactNode;
+  /** Form fields; `row` is set when editing, so fields show its values. */
+  fields: (row: RecordTypes[K]['row'] | null) => ReactNode;
+  parse: (form: FormData) => RecordTypes[K]['input'];
+  columns: Column<RecordTypes[K]['row']>[];
+  describe: (row: RecordTypes[K]['row']) => string;
+}
+
 function useRecords<K extends RecordKind>(kind: K, range: DateRange) {
   const queryClient = useQueryClient();
   const list = useQuery({
@@ -36,103 +105,24 @@ function useRecords<K extends RecordKind>(kind: K, range: DateRange) {
       queryClient.invalidateQueries({ queryKey: [kind] }),
       queryClient.invalidateQueries({ queryKey: ['summary'] })
     ]);
-  const create = useMutation({
-    mutationFn: (input: RecordTypes[K]['input']) => api.create(kind, input),
+  const save = useMutation({
+    mutationFn: ({
+      id,
+      input
+    }: {
+      id: string | null;
+      input: RecordTypes[K]['input'];
+    }) => (id ? api.update(kind, id, input) : api.create(kind, input)),
     onSuccess: invalidate
   });
   const remove = useMutation({
     mutationFn: (id: string) => api.remove(kind, id),
     onSuccess: invalidate
   });
-  return { list, create, remove };
+  return { list, save, remove };
 }
 
-/** Turns form text into API values; throws a message for the user on bad input. */
-function dollars(text: string, field: string, required = true): number {
-  if (!text.trim() && !required) return 0;
-  try {
-    const cents = parseAmount(text, 'USD');
-    if (cents < 0) throw new Error();
-    return cents;
-  } catch {
-    throw new Error(`${field}: enter an amount like 42.50`);
-  }
-}
-
-function miles(text: string, field: string, required = true): number {
-  if (!text.trim() && !required) return 0;
-  try {
-    return parseMiles(text);
-  } catch {
-    throw new Error(`${field}: enter miles like 12.4`);
-  }
-}
-
-function errorText(error: unknown): string | null {
-  if (!error) return null;
-  if (error instanceof ApiError && error.issues.length) {
-    return error.issues.map((i) => `${i.path}: ${i.message}`).join(' ');
-  }
-  return error instanceof Error ? error.message : 'Something went wrong.';
-}
-
-function RecordForm({
-  title,
-  onSubmit,
-  pending,
-  serverError,
-  children
-}: {
-  title: string;
-  onSubmit: (form: FormData) => Promise<void>;
-  pending: boolean;
-  serverError: unknown;
-  children: ReactNode;
-}) {
-  const [inputError, setInputError] = useState<string | null>(null);
-  async function handle(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    setInputError(null);
-    try {
-      await onSubmit(new FormData(form));
-      form.reset();
-    } catch (error) {
-      if (!(error instanceof ApiError)) setInputError(errorText(error));
-    }
-  }
-  const message = inputError ?? errorText(serverError);
-  return (
-    <form
-      className="card record-form"
-      onSubmit={(e) => void handle(e)}
-      aria-label={title}
-    >
-      <h2>{title}</h2>
-      <div className="fields">{children}</div>
-      {message && (
-        <p className="form-error" role="alert">
-          {message}
-        </p>
-      )}
-      <button type="submit" className="button" disabled={pending}>
-        {pending ? 'Saving…' : 'Save'}
-      </button>
-    </form>
-  );
-}
-
-const field = (form: FormData, name: string) => String(form.get(name) ?? '');
-
-function DateField() {
-  return (
-    <label>
-      Date
-      <input name="date" type="date" defaultValue={todayIso()} required />
-    </label>
-  );
-}
-
+/** Two-step delete: the first click asks, the second deletes. No modal needed. */
 function DeleteButton({
   onDelete,
   label
@@ -140,385 +130,469 @@ function DeleteButton({
   onDelete: () => void;
   label: string;
 }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const timer = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(timer);
+  }, [armed]);
   return (
     <button
       type="button"
-      className="link-button"
-      onClick={onDelete}
-      aria-label={`Delete ${label}`}
+      className={armed ? 'link-button danger' : 'link-button'}
+      onClick={() => (armed ? onDelete() : setArmed(true))}
+      aria-label={armed ? `Confirm: delete ${label}` : `Delete ${label}`}
     >
-      Delete
+      {armed ? 'Confirm delete' : 'Delete'}
     </button>
   );
 }
 
-function ListState({
-  isPending,
-  error,
-  empty,
-  children
+function RecordsPage<K extends RecordKind>({
+  config
 }: {
-  isPending: boolean;
-  error: unknown;
-  empty: boolean;
-  children: ReactNode;
+  config: RecordConfig<K>;
 }) {
-  if (error) return <p className="error-banner">{errorText(error)}</p>;
-  if (isPending) return <p className="muted">Loading…</p>;
-  if (empty) return <p className="muted">Nothing logged in this range yet.</p>;
-  return <>{children}</>;
-}
-
-export function Shifts() {
   const { preset, range, setPreset } = useRange('4w');
-  const { list, create, remove } = useRecords('shifts', range);
+  const { list, save, remove } = useRecords(config.kind, range);
+  const [editing, setEditing] = useState<RecordTypes[K]['row'] | null>(null);
+  const [inputError, setInputError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const items = list.data?.items ?? [];
+
+  function startEdit(row: RecordTypes[K]['row']) {
+    save.reset();
+    setInputError(null);
+    setEditing(row);
+    // Bring the form into view on phones, where it sits above the list.
+    formRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }
+
+  function cancelEdit() {
+    save.reset();
+    setInputError(null);
+    setEditing(null);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setInputError(null);
+    setNotice(null);
+    let input: RecordTypes[K]['input'];
+    try {
+      input = config.parse(new FormData(form));
+    } catch (error) {
+      setInputError(errorText(error));
+      return;
+    }
+    try {
+      await save.mutateAsync({ id: editing?.id ?? null, input });
+    } catch {
+      return; // shown from save.error
+    }
+    setNotice(editing ? `Updated ${config.noun}.` : `Saved ${config.noun}.`);
+    setEditing(null);
+    form.reset();
+  }
+
+  const message = inputError ?? errorText(save.error);
+  const formTitle = editing ? `Edit ${config.noun}` : config.addTitle;
+
   return (
     <>
       <header className="page-header">
-        <h1>Shifts</h1>
+        <h1>{config.title}</h1>
         <RangePicker preset={preset} range={range} onChange={setPreset} />
       </header>
       <div className="records">
-        <RecordForm
-          title="Log a shift"
-          pending={create.isPending}
-          serverError={create.error}
-          onSubmit={async (form) => {
-            const h = Number(field(form, 'hours') || 0);
-            const m = Number(field(form, 'minutes') || 0);
-            await create.mutateAsync({
-              date: field(form, 'date'),
-              platform: field(form, 'platform') as Platform,
-              minutes: Math.round(h * 60 + m),
-              payCents: dollars(field(form, 'pay'), 'App pay'),
-              tipsCents: dollars(field(form, 'tips'), 'Tips', false),
-              milesTenths: miles(field(form, 'miles'), 'Miles', false)
-            });
-          }}
+        <form
+          ref={formRef}
+          // Remount when switching records so inputs show the new defaults.
+          key={editing?.id ?? 'new'}
+          className={
+            editing ? 'card record-form is-editing' : 'card record-form'
+          }
+          onSubmit={(e) => void submit(e)}
+          aria-label={formTitle}
         >
-          <DateField />
-          <label>
-            App
-            <select name="platform" defaultValue="doordash">
-              {platformOptions.map(([key, p]) => (
-                <option key={key} value={key}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <fieldset className="duration">
-            <legend>Time online</legend>
-            <label>
-              <input
-                name="hours"
-                type="number"
-                min="0"
-                max="24"
-                step="1"
-                defaultValue=""
-                placeholder="0"
-                aria-label="Hours"
-              />
-              <span>h</span>
-            </label>
-            <label>
-              <input
-                name="minutes"
-                type="number"
-                min="0"
-                max="59"
-                step="1"
-                defaultValue=""
-                placeholder="0"
-                aria-label="Minutes"
-              />
-              <span>m</span>
-            </label>
-          </fieldset>
-          <label>
-            App pay ($)
-            <input
-              name="pay"
-              inputMode="decimal"
-              placeholder="62.40"
-              required
-            />
-          </label>
-          <label>
-            Tips ($)
-            <input name="tips" inputMode="decimal" placeholder="38.00" />
-          </label>
-          <label>
-            Miles driven
-            <input name="miles" inputMode="decimal" placeholder="54.2" />
-          </label>
-        </RecordForm>
-        <section className="card">
-          <h2>Logged shifts</h2>
-          <ListState
-            isPending={list.isPending}
-            error={list.error}
-            empty={items.length === 0}
-          >
-            <table className="records-table">
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">App</th>
-                  <th scope="col" className="num">
-                    Time
-                  </th>
-                  <th scope="col" className="num">
-                    Earned
-                  </th>
-                  <th scope="col" className="num">
-                    Per hour
-                  </th>
-                  <th scope="col" className="num">
-                    Miles
-                  </th>
-                  <th scope="col">
-                    <span className="visually-hidden">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((s) => {
-                  const earned = s.payCents + s.tipsCents;
-                  return (
-                    <tr key={s.id}>
-                      <td>{shortDate(s.date, true)}</td>
-                      <td>{PLATFORMS[s.platform].label}</td>
-                      <td className="num">{hours(s.minutes)}</td>
-                      <td className="num">{money(earned)}</td>
-                      <td className="num">
-                        {perHour(Math.round((earned * 60) / s.minutes))}
-                      </td>
-                      <td className="num">{formatMiles(s.milesTenths)}</td>
-                      <td>
-                        <DeleteButton
-                          label={`${PLATFORMS[s.platform].label} shift on ${s.date}`}
-                          onDelete={() => remove.mutate(s.id)}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </ListState>
-        </section>
-      </div>
-    </>
-  );
-}
-
-export function Expenses() {
-  const { preset, range, setPreset } = useRange('4w');
-  const { list, create, remove } = useRecords('expenses', range);
-  const items = list.data?.items ?? [];
-  return (
-    <>
-      <header className="page-header">
-        <h1>Expenses</h1>
-        <RangePicker preset={preset} range={range} onChange={setPreset} />
-      </header>
-      <div className="records">
-        <RecordForm
-          title="Add an expense"
-          pending={create.isPending}
-          serverError={create.error}
-          onSubmit={async (form) => {
-            const platform = field(form, 'platform');
-            await create.mutateAsync({
-              date: field(form, 'date'),
-              category: field(form, 'category') as ExpenseCategory,
-              amountCents: dollars(field(form, 'amount'), 'Amount'),
-              platform: platform ? (platform as Platform) : null,
-              note: field(form, 'note').trim() || null
-            });
-          }}
-        >
-          <DateField />
-          <label>
-            Category
-            <select name="category" defaultValue="gas">
-              {categoryOptions.map(([key, c]) => (
-                <option key={key} value={key}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Amount ($)
-            <input
-              name="amount"
-              inputMode="decimal"
-              placeholder="48.20"
-              required
-            />
-          </label>
-          <label>
-            For one app only
-            <select name="platform" defaultValue="">
-              <option value="">Shared across apps</option>
-              {platformOptions.map(([key, p]) => (
-                <option key={key} value={key}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="wide">
-            Note
-            <input name="note" maxLength={200} placeholder="Optional" />
-          </label>
-        </RecordForm>
-        <section className="card">
-          <h2>Expenses</h2>
-          <p className="card-sub">
-            With the standard mileage method, gas, insurance and other car costs
-            are covered by the per-mile deduction. Log them anyway to see your
-            real cash profit.
+          <h2>{formTitle}</h2>
+          <div className="fields">{config.fields(editing)}</div>
+          {message && (
+            <p className="form-error" role="alert">
+              {message}
+            </p>
+          )}
+          <p className="form-notice" role="status">
+            {notice}
           </p>
-          <ListState
-            isPending={list.isPending}
-            error={list.error}
-            empty={items.length === 0}
-          >
+          <div className="form-actions">
+            <button type="submit" className="button" disabled={save.isPending}>
+              {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Save'}
+            </button>
+            {editing && (
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={cancelEdit}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+        <section className="card" aria-labelledby={`${config.kind}-list`}>
+          <h2 id={`${config.kind}-list`}>{config.listTitle}</h2>
+          {config.intro && <p className="card-sub">{config.intro}</p>}
+          {list.error ? (
+            <p className="error-banner">{errorText(list.error)}</p>
+          ) : list.isPending ? (
+            <p className="muted">Loading…</p>
+          ) : items.length === 0 ? (
+            <p className="muted">Nothing logged in this range yet.</p>
+          ) : (
             <table className="records-table">
               <thead>
                 <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Category</th>
-                  <th scope="col">App</th>
-                  <th scope="col" className="num">
-                    Amount
-                  </th>
+                  {config.columns.map((c) => (
+                    <th
+                      key={c.header}
+                      scope="col"
+                      className={c.numeric ? 'num' : undefined}
+                    >
+                      {c.header}
+                    </th>
+                  ))}
                   <th scope="col">
                     <span className="visually-hidden">Actions</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((e) => (
-                  <tr key={e.id}>
-                    <td>{shortDate(e.date, true)}</td>
-                    <td>
-                      {EXPENSE_CATEGORIES[e.category].label}
-                      {e.note && <span className="row-note">{e.note}</span>}
-                    </td>
-                    <td>
-                      {e.platform ? PLATFORMS[e.platform].label : 'Shared'}
-                    </td>
-                    <td className="num">{money(e.amountCents)}</td>
-                    <td>
+                {items.map((row) => (
+                  <tr
+                    key={row.id}
+                    className={
+                      editing?.id === row.id ? 'is-editing' : undefined
+                    }
+                  >
+                    {config.columns.map((c) => (
+                      <td
+                        key={c.header}
+                        data-label={c.header}
+                        className={c.numeric ? 'num' : undefined}
+                      >
+                        {c.cell(row)}
+                      </td>
+                    ))}
+                    <td className="row-actions">
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => startEdit(row)}
+                        aria-label={`Edit ${config.describe(row)}`}
+                      >
+                        Edit
+                      </button>
                       <DeleteButton
-                        label={`${EXPENSE_CATEGORIES[e.category].label} expense on ${e.date}`}
-                        onDelete={() => remove.mutate(e.id)}
+                        label={config.describe(row)}
+                        onDelete={() => {
+                          if (editing?.id === row.id) cancelEdit();
+                          remove.mutate(row.id);
+                        }}
                       />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </ListState>
+          )}
         </section>
       </div>
     </>
   );
 }
 
-export function Mileage() {
-  const { preset, range, setPreset } = useRange('4w');
-  const { list, create, remove } = useRecords('trips', range);
-  const items = list.data?.items ?? [];
+// ---------------------------------------------------------------------------
+// Shared fields
+
+function DateField({ value }: { value?: string }) {
   return (
-    <>
-      <header className="page-header">
-        <h1>Mileage</h1>
-        <RangePicker preset={preset} range={range} onChange={setPreset} />
-      </header>
-      <div className="records">
-        <RecordForm
-          title="Log a business trip"
-          pending={create.isPending}
-          serverError={create.error}
-          onSubmit={async (form) => {
-            await create.mutateAsync({
-              date: field(form, 'date'),
-              milesTenths: miles(field(form, 'miles'), 'Miles'),
-              purpose: field(form, 'purpose')
-            });
-          }}
-        >
-          <DateField />
-          <label>
-            Miles
-            <input
-              name="miles"
-              inputMode="decimal"
-              placeholder="6.5"
-              required
-            />
-          </label>
-          <label className="wide">
-            Purpose
-            <input
-              name="purpose"
-              maxLength={120}
-              placeholder="Bought delivery bags"
-              required
-            />
-          </label>
-        </RecordForm>
-        <section className="card">
-          <h2>Business trips</h2>
-          <p className="card-sub">
-            Miles you drive during shifts are logged with each shift. Add other
-            business driving here, such as supply runs or trips to the mechanic.
-            Commuting doesn't count.
-          </p>
-          <ListState
-            isPending={list.isPending}
-            error={list.error}
-            empty={items.length === 0}
-          >
-            <table className="records-table">
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Purpose</th>
-                  <th scope="col" className="num">
-                    Miles
-                  </th>
-                  <th scope="col">
-                    <span className="visually-hidden">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((t) => (
-                  <tr key={t.id}>
-                    <td>{shortDate(t.date, true)}</td>
-                    <td>{t.purpose}</td>
-                    <td className="num">{formatMiles(t.milesTenths)}</td>
-                    <td>
-                      <DeleteButton
-                        label={`trip on ${t.date}`}
-                        onDelete={() => remove.mutate(t.id)}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </ListState>
-        </section>
-      </div>
-    </>
+    <label>
+      Date
+      <input
+        name="date"
+        type="date"
+        defaultValue={value ?? todayIso()}
+        required
+      />
+    </label>
   );
 }
+
+function PlatformSelect({
+  name,
+  value,
+  label,
+  allowShared = false
+}: {
+  name: string;
+  value: string;
+  label: string;
+  allowShared?: boolean;
+}) {
+  return (
+    <label>
+      {label}
+      <select name={name} defaultValue={value}>
+        {allowShared && <option value="">Shared across apps</option>}
+        {platformOptions.map(([key, p]) => (
+          <option key={key} value={key}>
+            {p.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The three pages
+
+const shiftConfig: RecordConfig<'shifts'> = {
+  kind: 'shifts',
+  title: 'Shifts',
+  noun: 'shift',
+  addTitle: 'Log a shift',
+  listTitle: 'Logged shifts',
+  fields: (row) => (
+    <>
+      <DateField value={row?.date} />
+      <PlatformSelect
+        name="platform"
+        label="App"
+        value={row?.platform ?? 'doordash'}
+      />
+      <fieldset className="duration">
+        <legend>Time online</legend>
+        <label>
+          <input
+            name="hours"
+            type="number"
+            min="0"
+            max="24"
+            step="1"
+            inputMode="numeric"
+            defaultValue={row ? Math.floor(row.minutes / 60) : ''}
+            placeholder="0"
+            aria-label="Hours"
+          />
+          <span>h</span>
+        </label>
+        <label>
+          <input
+            name="minutes"
+            type="number"
+            min="0"
+            max="59"
+            step="1"
+            inputMode="numeric"
+            defaultValue={row ? row.minutes % 60 : ''}
+            placeholder="0"
+            aria-label="Minutes"
+          />
+          <span>m</span>
+        </label>
+      </fieldset>
+      <label>
+        App pay ($)
+        <input
+          name="pay"
+          inputMode="decimal"
+          placeholder="62.40"
+          defaultValue={row ? centsInput(row.payCents) || '0.00' : ''}
+          required
+        />
+      </label>
+      <label>
+        Tips ($)
+        <input
+          name="tips"
+          inputMode="decimal"
+          placeholder="38.00"
+          defaultValue={row ? centsInput(row.tipsCents) : ''}
+        />
+      </label>
+      <label>
+        Miles driven
+        <input
+          name="miles"
+          inputMode="decimal"
+          placeholder="54.2"
+          defaultValue={row ? milesInput(row.milesTenths) : ''}
+        />
+      </label>
+    </>
+  ),
+  parse: (form) => {
+    const h = Number(field(form, 'hours') || 0);
+    const m = Number(field(form, 'minutes') || 0);
+    return {
+      date: field(form, 'date'),
+      platform: field(form, 'platform') as Platform,
+      minutes: Math.round(h * 60 + m),
+      payCents: dollars(field(form, 'pay'), 'App pay'),
+      tipsCents: dollars(field(form, 'tips'), 'Tips', false),
+      milesTenths: miles(field(form, 'miles'), 'Miles', false)
+    };
+  },
+  columns: [
+    { header: 'Date', cell: (s) => shortDate(s.date, true) },
+    { header: 'App', cell: (s) => PLATFORMS[s.platform].label },
+    { header: 'Time', cell: (s) => hours(s.minutes), numeric: true },
+    {
+      header: 'Earned',
+      cell: (s) => money(s.payCents + s.tipsCents),
+      numeric: true
+    },
+    {
+      header: 'Per hour',
+      cell: (s) =>
+        perHour(Math.round(((s.payCents + s.tipsCents) * 60) / s.minutes)),
+      numeric: true
+    },
+    { header: 'Miles', cell: (s) => formatMiles(s.milesTenths), numeric: true }
+  ],
+  describe: (s) =>
+    `${PLATFORMS[s.platform].label} shift on ${shortDate(s.date, true)}`
+};
+
+const expenseConfig: RecordConfig<'expenses'> = {
+  kind: 'expenses',
+  title: 'Expenses',
+  noun: 'expense',
+  addTitle: 'Add an expense',
+  listTitle: 'Expenses',
+  intro:
+    'With the standard mileage method, gas, insurance and other car costs are covered by the per-mile deduction. Log them anyway to see your real cash profit.',
+  fields: (row) => (
+    <>
+      <DateField value={row?.date} />
+      <label>
+        Category
+        <select name="category" defaultValue={row?.category ?? 'gas'}>
+          {categoryOptions.map(([key, c]) => (
+            <option key={key} value={key}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Amount ($)
+        <input
+          name="amount"
+          inputMode="decimal"
+          placeholder="48.20"
+          defaultValue={row ? centsInput(row.amountCents) : ''}
+          required
+        />
+      </label>
+      <PlatformSelect
+        name="platform"
+        label="For one app only"
+        value={row?.platform ?? ''}
+        allowShared
+      />
+      <label className="wide">
+        Note
+        <input
+          name="note"
+          maxLength={200}
+          placeholder="Optional"
+          defaultValue={row?.note ?? ''}
+        />
+      </label>
+    </>
+  ),
+  parse: (form) => {
+    const platform = field(form, 'platform');
+    return {
+      date: field(form, 'date'),
+      category: field(form, 'category') as ExpenseCategory,
+      amountCents: dollars(field(form, 'amount'), 'Amount'),
+      platform: platform ? (platform as Platform) : null,
+      note: field(form, 'note').trim() || null
+    };
+  },
+  columns: [
+    { header: 'Date', cell: (e) => shortDate(e.date, true) },
+    {
+      header: 'Category',
+      cell: (e) => (
+        <>
+          {EXPENSE_CATEGORIES[e.category].label}
+          {e.note && <span className="row-note">{e.note}</span>}
+        </>
+      )
+    },
+    {
+      header: 'App',
+      cell: (e) => (e.platform ? PLATFORMS[e.platform].label : 'Shared')
+    },
+    { header: 'Amount', cell: (e) => money(e.amountCents), numeric: true }
+  ],
+  describe: (e) =>
+    `${EXPENSE_CATEGORIES[e.category].label} expense on ${shortDate(e.date, true)}`
+};
+
+const tripConfig: RecordConfig<'trips'> = {
+  kind: 'trips',
+  title: 'Mileage',
+  noun: 'trip',
+  addTitle: 'Log a business trip',
+  listTitle: 'Business trips',
+  intro:
+    "Miles you drive during shifts are logged with each shift. Add other business driving here, such as supply runs or trips to the mechanic. Commuting doesn't count.",
+  fields: (row) => (
+    <>
+      <DateField value={row?.date} />
+      <label>
+        Miles
+        <input
+          name="miles"
+          inputMode="decimal"
+          placeholder="6.5"
+          defaultValue={row ? milesInput(row.milesTenths) : ''}
+          required
+        />
+      </label>
+      <label className="wide">
+        Purpose
+        <input
+          name="purpose"
+          maxLength={120}
+          placeholder="Bought delivery bags"
+          defaultValue={row?.purpose ?? ''}
+          required
+        />
+      </label>
+    </>
+  ),
+  parse: (form) => ({
+    date: field(form, 'date'),
+    milesTenths: miles(field(form, 'miles'), 'Miles'),
+    purpose: field(form, 'purpose')
+  }),
+  columns: [
+    { header: 'Date', cell: (t) => shortDate(t.date, true) },
+    { header: 'Purpose', cell: (t) => t.purpose },
+    { header: 'Miles', cell: (t) => formatMiles(t.milesTenths), numeric: true }
+  ],
+  describe: (t) => `trip on ${shortDate(t.date, true)}`
+};
+
+export const Shifts = () => <RecordsPage config={shiftConfig} />;
+export const Expenses = () => <RecordsPage config={expenseConfig} />;
+export const Mileage = () => <RecordsPage config={tripConfig} />;
