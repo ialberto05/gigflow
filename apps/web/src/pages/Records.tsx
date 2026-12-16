@@ -70,6 +70,22 @@ function errorText(error: unknown): string | null {
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? '');
 
+/** Optional Prop 22 fields: both null when left empty. */
+function engaged(form: FormData): {
+  engagedMinutes: number | null;
+  engagedMilesTenths: number | null;
+} {
+  const h = field(form, 'engagedHours').trim();
+  const m = field(form, 'engagedMinutes').trim();
+  const mi = field(form, 'engagedMiles').trim();
+  if (!h && !m && !mi)
+    return { engagedMinutes: null, engagedMilesTenths: null };
+  return {
+    engagedMinutes: Math.round(Number(h || 0) * 60 + Number(m || 0)),
+    engagedMilesTenths: miles(mi, 'Engaged miles', false)
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Generic records page
 
@@ -438,6 +454,67 @@ const shiftConfig: RecordConfig<'shifts'> = {
           defaultValue={row ? milesInput(row.milesTenths) : ''}
         />
       </label>
+      <details
+        className="wide optional-fields"
+        open={row?.engagedMinutes != null}
+      >
+        <summary>California Prop 22 check (optional)</summary>
+        <p className="hint">
+          From the app’s earnings statement: time and miles on active orders
+          (accepted to delivered). GigFlow checks your pay against the Prop 22
+          minimum.
+        </p>
+        <fieldset className="duration">
+          <legend>Engaged time</legend>
+          <label>
+            <input
+              name="engagedHours"
+              type="number"
+              min="0"
+              max="24"
+              step="1"
+              inputMode="numeric"
+              defaultValue={
+                row?.engagedMinutes != null
+                  ? Math.floor(row.engagedMinutes / 60)
+                  : ''
+              }
+              placeholder="0"
+              aria-label="Engaged hours"
+            />
+            <span>h</span>
+          </label>
+          <label>
+            <input
+              name="engagedMinutes"
+              type="number"
+              min="0"
+              max="59"
+              step="1"
+              inputMode="numeric"
+              defaultValue={
+                row?.engagedMinutes != null ? row.engagedMinutes % 60 : ''
+              }
+              placeholder="0"
+              aria-label="Engaged minutes"
+            />
+            <span>m</span>
+          </label>
+        </fieldset>
+        <label>
+          Engaged miles
+          <input
+            name="engagedMiles"
+            inputMode="decimal"
+            placeholder="38.0"
+            defaultValue={
+              row?.engagedMilesTenths != null
+                ? milesInput(row.engagedMilesTenths) || '0'
+                : ''
+            }
+          />
+        </label>
+      </details>
     </>
   ),
   parse: (form) => {
@@ -449,7 +526,8 @@ const shiftConfig: RecordConfig<'shifts'> = {
       minutes: Math.round(h * 60 + m),
       payCents: dollars(field(form, 'pay'), 'App pay'),
       tipsCents: dollars(field(form, 'tips'), 'Tips', false),
-      milesTenths: miles(field(form, 'miles'), 'Miles', false)
+      milesTenths: miles(field(form, 'miles'), 'Miles', false),
+      ...engaged(form)
     };
   },
   columns: [

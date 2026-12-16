@@ -2,7 +2,7 @@ import type { FilingStatus } from '@gigflow/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { ApiError, api } from '../api';
+import { ApiError, api, type RecordKind } from '../api';
 import { useCurrentUser } from '../auth';
 
 const FILING_OPTIONS: [FilingStatus, string, string][] = [
@@ -48,7 +48,7 @@ function TaxProfile() {
               name="filingStatus"
               value={value}
               checked={user.filingStatus === value}
-              onChange={() => update.mutate(value)}
+              onChange={() => update.mutate({ filingStatus: value })}
             />
             <span>
               {label}
@@ -61,7 +61,73 @@ function TaxProfile() {
       <p className="muted">
         State: California (the only state supported for now).
       </p>
+      <LocalMinimumWage key={user.localMinWageCents ?? 'state'} />
     </section>
+  );
+}
+
+/** Optional city minimum wage for the Prop 22 check (e.g. some Bay Area cities). */
+function LocalMinimumWage() {
+  const { data: user } = useCurrentUser();
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const update = useMutation({
+    mutationFn: api.updateProfile,
+    onSuccess: ({ user: updated }) => {
+      queryClient.setQueryData(['me'], updated);
+      void queryClient.invalidateQueries({ queryKey: ['summary'] });
+    }
+  });
+  if (!user) return null;
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    const raw = String(new FormData(event.currentTarget).get('wage') ?? '')
+      .replace(/[$,\s]/g, '')
+      .trim();
+    if (!raw) {
+      update.mutate({ localMinWageCents: null });
+      return;
+    }
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) {
+      setError('Enter an hourly wage like 18.67.');
+      return;
+    }
+    update.mutate({ localMinWageCents: Math.round(Number(raw) * 100) });
+  };
+  return (
+    <form className="inline-form" onSubmit={submit}>
+      <label>
+        Local minimum wage for Prop 22 (optional)
+        <span className="hint">
+          Prop 22 uses your city’s minimum wage if it is higher than
+          California’s $16.90. Leave empty to use the state rate.
+        </span>
+        <input
+          name="wage"
+          inputMode="decimal"
+          placeholder="16.90"
+          defaultValue={
+            user.localMinWageCents != null
+              ? (user.localMinWageCents / 100).toFixed(2)
+              : ''
+          }
+        />
+      </label>
+      <button type="submit" disabled={update.isPending}>
+        Save wage
+      </button>
+      {(error ?? update.error) && (
+        <p className="form-error" role="alert">
+          {error ?? messageOf(update.error)}
+        </p>
+      )}
+      {update.isSuccess && (
+        <p className="success" role="status">
+          Saved.
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -193,6 +259,79 @@ function Security() {
   );
 }
 
+const IMPORT_KINDS: [RecordKind, string][] = [
+  ['shifts', 'Shifts'],
+  ['expenses', 'Expenses'],
+  ['trips', 'Business trips']
+];
+
+function ImportCsv() {
+  const queryClient = useQueryClient();
+  const [kind, setKind] = useState<RecordKind>('shifts');
+  const [done, setDone] = useState<string | null>(null);
+  const importCsv = useMutation({
+    mutationFn: async (file: File) => api.importCsv(kind, await file.text()),
+    onSuccess: ({ imported }) => {
+      setDone(`Imported ${imported} ${imported === 1 ? 'row' : 'rows'}.`);
+      void queryClient.invalidateQueries();
+    }
+  });
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setDone(null);
+    const input = event.currentTarget.elements.namedItem('file');
+    const file =
+      input instanceof HTMLInputElement ? input.files?.[0] : undefined;
+    if (file) importCsv.mutate(file);
+  };
+  const error = importCsv.error;
+  return (
+    <form className="import-form" onSubmit={submit}>
+      <h3>Import from CSV</h3>
+      <p className="muted small">
+        Use the same columns as the downloads above. If any row has a problem,
+        nothing is imported and each problem is listed by line.
+      </p>
+      <label>
+        Records
+        <select
+          name="kind"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as RecordKind)}
+        >
+          {IMPORT_KINDS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        CSV file
+        <input name="file" type="file" accept=".csv,text/csv" required />
+      </label>
+      <button type="submit" disabled={importCsv.isPending}>
+        {importCsv.isPending ? 'Importing…' : 'Import'}
+      </button>
+      <div role="status">{done && <p className="success">{done}</p>}</div>
+      {error && (
+        <div className="form-error" role="alert">
+          <p>{error instanceof Error ? error.message : 'Import failed.'}</p>
+          {error instanceof ApiError && error.lineErrors.length > 0 && (
+            <ul>
+              {error.lineErrors.map((e) => (
+                <li key={`${e.line}-${e.message}`}>
+                  Line {e.line}: {e.message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </form>
+  );
+}
+
 function YourData() {
   return (
     <section className="card" aria-labelledby="your-data">
@@ -218,6 +357,7 @@ function YourData() {
           </a>
         </li>
       </ul>
+      <ImportCsv />
     </section>
   );
 }

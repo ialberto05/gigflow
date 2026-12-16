@@ -8,6 +8,7 @@ import {
   ColumnChart,
   StatTile
 } from '../components/charts';
+import { PaycheckCard, Prop22Card, TaxDueBanner } from '../components/Insights';
 import { RangePicker } from '../components/RangePicker';
 import {
   hours,
@@ -71,6 +72,12 @@ export function Dashboard() {
       )}
       {data && data.profit.shifts > 0 && (
         <div className={isFetching ? 'dashboard is-refreshing' : 'dashboard'}>
+          {data.tax && (
+            <TaxDueBanner
+              installment={data.tax.plan.nextInstallment}
+              asOf={data.asOf}
+            />
+          )}
           <section className="stats" aria-label="Key numbers">
             <StatTile
               hero
@@ -273,6 +280,9 @@ export function Dashboard() {
                 </dl>
               )}
           </section>
+
+          <PaycheckCard paycheck={data.paycheck} />
+          <Prop22Card check={data.prop22} />
         </div>
       )}
     </>

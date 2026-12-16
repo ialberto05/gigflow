@@ -3,8 +3,11 @@ import type {
   DateRange,
   ExpenseCategory,
   FilingStatus,
+  ImportError,
+  Paycheck,
   Platform,
   ProfitSummary,
+  Prop22Check,
   TaxPlan,
   Volatility,
   WeekPoint,
@@ -17,7 +20,9 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
-    readonly issues: { path: string; message: string }[] = []
+    readonly issues: { path: string; message: string }[] = [],
+    /** Per-line problems from a CSV import. */
+    readonly lineErrors: ImportError[] = []
   ) {
     super(message);
   }
@@ -41,12 +46,14 @@ async function request<T>(
       error?: string;
       message?: string;
       issues?: ApiError['issues'];
+      errors?: ImportError[];
     };
     throw new ApiError(
       response.status,
       error.error ?? 'unknown',
       error.message ?? 'Something went wrong.',
-      error.issues
+      error.issues,
+      error.errors
     );
   }
   return data as T;
@@ -57,6 +64,8 @@ export interface User {
   email: string;
   filingStatus: FilingStatus;
   isDemo: boolean;
+  /** Local minimum wage for the Prop 22 check, cents per hour; null = state. */
+  localMinWageCents: number | null;
 }
 
 export interface ShiftRow {
@@ -67,6 +76,8 @@ export interface ShiftRow {
   payCents: number;
   tipsCents: number;
   milesTenths: number;
+  engagedMinutes: number | null;
+  engagedMilesTenths: number | null;
 }
 export type ShiftInput = Omit<ShiftRow, 'id'>;
 
@@ -104,7 +115,14 @@ export interface Summary {
     ytdTaxableProfitCents: number;
     plan: TaxPlan;
   } | null;
+  paycheck: Paycheck;
+  prop22: Prop22Check;
   taxUnavailableReason: string | null;
+}
+
+export interface ProfileChanges {
+  filingStatus?: FilingStatus;
+  localMinWageCents?: number | null;
 }
 
 export type RecordKind = 'shifts' | 'expenses' | 'trips';
@@ -122,8 +140,10 @@ export const api = {
     request<{ user: User }>('POST', '/api/auth/signup', { email, password }),
   demo: () => request<{ user: User }>('POST', '/api/auth/demo'),
   logout: () => request<undefined>('POST', '/api/auth/logout'),
-  updateProfile: (filingStatus: FilingStatus) =>
-    request<{ user: User }>('PUT', '/api/profile', { filingStatus }),
+  updateProfile: (changes: ProfileChanges) =>
+    request<{ user: User }>('PUT', '/api/profile', changes),
+  importCsv: (kind: RecordKind, csv: string) =>
+    request<{ imported: number }>('POST', `/api/import/${kind}`, { csv }),
   summary: ({ start, end }: DateRange) =>
     request<Summary>('GET', `/api/summary?from=${start}&to=${end}`),
   list: <K extends RecordKind>(kind: K, { start, end }: DateRange) =>

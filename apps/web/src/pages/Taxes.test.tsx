@@ -11,7 +11,8 @@ const user = {
   id: 'u1',
   email: 'maria@example.com',
   filingStatus: 'single',
-  isDemo: false
+  isDemo: false,
+  localMinWageCents: null
 };
 // Real numbers from the tax engine: $20,000 taxable profit by June 30.
 const plan = planTaxes({
@@ -31,6 +32,19 @@ const summary = {
     ytdGrossCents: 26_000_00,
     ytdTaxableProfitCents: 20_000_00,
     plan
+  },
+  paycheck: {
+    weeks: 12,
+    weeklyPaycheckCents: 61500,
+    bufferCents: 42000,
+    averageSpendableCents: 84210,
+    spendable: []
+  },
+  prop22: {
+    periods: [],
+    shortfalls: [],
+    totalShortfallCents: 0,
+    uncheckedShifts: 0
   },
   taxUnavailableReason: null
 };
