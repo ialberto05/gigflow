@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  Link,
   NavLink,
   Navigate,
   Outlet,
@@ -11,6 +12,7 @@ import { api } from './api';
 import { useCurrentUser } from './auth';
 import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
+import { Privacy } from './pages/Privacy';
 import { Expenses, Mileage, Shifts } from './pages/Records';
 import { Settings } from './pages/Settings';
 import { Taxes } from './pages/Taxes';
@@ -76,7 +78,7 @@ function Layout() {
       </main>
       <footer className="footer">
         GigFlow · estimates for planning, not tax advice · based on Money
-        Tracker by Anatoliy Yastreb (MIT)
+        Tracker by Anatoliy Yastreb (MIT) · <Link to="/privacy">Privacy</Link>
       </footer>
     </div>
   );
@@ -104,6 +106,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<RedirectIfSignedIn />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route element={<RequireUser />}>
         <Route index element={<Dashboard />} />
         <Route path="shifts" element={<Shifts />} />

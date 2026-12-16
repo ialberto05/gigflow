@@ -146,6 +146,14 @@ describe('accessibility (axe)', () => {
     expect(await axeViolations()).toEqual([]);
   });
 
+  it('privacy page, reachable signed out', async () => {
+    mockApi({ 'GET /api/auth/me': () => ({ status: 401, body: {} }) });
+    renderWithProviders(<App />, { route: '/privacy' });
+    await screen.findByRole('heading', { name: 'Privacy', level: 1 });
+    expect(screen.getByText(/gigflow_session/)).toBeInTheDocument();
+    expect(await axeViolations()).toEqual([]);
+  });
+
   it.each([
     ['/', 'Key numbers'],
     ['/taxes', 'Tax summary']

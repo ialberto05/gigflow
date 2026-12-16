@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ApiError, api, type User } from '../api';
 
 export function Login() {
@@ -108,6 +108,10 @@ export function Login() {
           </button>
         </form>
       </section>
+      <p className="muted small login-footer">
+        <Link to="/privacy">Privacy</Link> · Based on Money Tracker by Anatoliy
+        Yastreb (MIT)
+      </p>
     </main>
   );
 }
