@@ -7,7 +7,8 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "e2e"
   ],
   "engines": {
     "node": ">=22.12"
@@ -24,7 +25,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
-    "start": "WEB_DIST=apps/web/dist node apps/api/dist/server.mjs"
+    "start": "WEB_DIST=apps/web/dist node apps/api/dist/server.mjs",
+    "test:e2e": "npm run build && npm test -w @gigflow/e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
