@@ -9,8 +9,6 @@ import AccountList from '../Accounts/List';
 import { completeSetup } from '../../actions/settings';
 import { loadAccounts } from '../../actions/entities/accounts';
 import { getAccountsList } from '../../selectors/entities/accounts';
-import { isSignedIn } from 'features/user/state/User.selector';
-import LoginButton from 'components/LoginButton';
 
 class InitialSetup extends React.Component {
   componentDidMount() {
@@ -20,16 +18,8 @@ class InitialSetup extends React.Component {
   render() {
     return (
       <div className="container-raised-desktop">
-        <Header as="h2" icon="settings" content="Money Tracker Setup" />
+        <Header as="h2" icon="settings" content="GigFlow Setup" />
         <Divider />
-        {!this.props.isAuthenticated && (
-          <p>
-            <LoginButton /> if you want to sync your data with the cloud. You
-            may also use the tracker without signing in. Your data will be
-            stored only on current device in this case. You can sign in and sync
-            your data any time later.
-          </p>
-        )}
         <Header as="h2">Currencies</Header>
         <p>
           Select your base currency — the currency which will be used by
@@ -66,14 +56,12 @@ class InitialSetup extends React.Component {
 }
 
 InitialSetup.propTypes = {
-  isAuthenticated: PropTypes.bool,
   accounts: PropTypes.arrayOf(PropTypes.object),
   loadAccounts: PropTypes.func,
   completeSetup: PropTypes.func
 };
 
 const mapStateToProps = state => ({
-  isAuthenticated: isSignedIn(state),
   accounts: getAccountsList(state)
 });
 

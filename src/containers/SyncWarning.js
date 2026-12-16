@@ -4,7 +4,6 @@ import { connect } from 'react-redux';
 import { Message } from 'semantic-ui-react';
 import { dismissSyncWarning } from '../actions/ui/sync';
 import { isSignedIn } from 'features/user/state/User.selector';
-import LoginButton from 'components/LoginButton';
 
 class SyncWarning extends React.Component {
   render() {
@@ -12,14 +11,11 @@ class SyncWarning extends React.Component {
 
     return (
       <Message warning size="large" onDismiss={this.props.dismissSyncWarning}>
-        <Message.Header>No Synchronization</Message.Header>
+        <Message.Header>Local data only</Message.Header>
         <Message.Content>
-          Your data is stored only on this device and might be lost when browser
-          storage is cleared.
-        </Message.Content>
-        <Message.Content>
-          <LoginButton /> if you want to sync your data with the cloud and be
-          able to access it from multiple devices.
+          Your data is stored only in this browser and might be lost when
+          browser storage is cleared. Use Settings → Data Export to keep a
+          backup.
         </Message.Content>
       </Message>
     );
