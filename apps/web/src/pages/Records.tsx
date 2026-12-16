@@ -77,6 +77,11 @@ interface Column<Row> {
   header: string;
   cell: (row: Row) => ReactNode;
   numeric?: boolean;
+  /**
+   * Phone layout (two lines per record): `title` and `value` share the
+   * first line, `meta` cells form the second, smaller line.
+   */
+  phone: 'title' | 'value' | 'meta';
 }
 
 interface RecordConfig<K extends RecordKind> {
@@ -281,7 +286,7 @@ function RecordsPage<K extends RecordKind>({
                       <td
                         key={c.header}
                         data-label={c.header}
-                        className={c.numeric ? 'num' : undefined}
+                        className={`cell-${c.phone}${c.numeric ? ' num' : ''}`}
                       >
                         {c.cell(row)}
                       </td>
@@ -448,21 +453,33 @@ const shiftConfig: RecordConfig<'shifts'> = {
     };
   },
   columns: [
-    { header: 'Date', cell: (s) => shortDate(s.date, true) },
-    { header: 'App', cell: (s) => PLATFORMS[s.platform].label },
-    { header: 'Time', cell: (s) => hours(s.minutes), numeric: true },
+    { header: 'Date', cell: (s) => shortDate(s.date, true), phone: 'meta' },
+    { header: 'App', cell: (s) => PLATFORMS[s.platform].label, phone: 'title' },
+    {
+      header: 'Time',
+      cell: (s) => hours(s.minutes),
+      numeric: true,
+      phone: 'meta'
+    },
     {
       header: 'Earned',
       cell: (s) => money(s.payCents + s.tipsCents),
-      numeric: true
+      numeric: true,
+      phone: 'value'
     },
     {
       header: 'Per hour',
       cell: (s) =>
         perHour(Math.round(((s.payCents + s.tipsCents) * 60) / s.minutes)),
-      numeric: true
+      numeric: true,
+      phone: 'meta'
     },
-    { header: 'Miles', cell: (s) => formatMiles(s.milesTenths), numeric: true }
+    {
+      header: 'Miles',
+      cell: (s) => `${formatMiles(s.milesTenths)} mi`,
+      numeric: true,
+      phone: 'meta'
+    }
   ],
   describe: (s) =>
     `${PLATFORMS[s.platform].label} shift on ${shortDate(s.date, true)}`
@@ -527,7 +544,7 @@ const expenseConfig: RecordConfig<'expenses'> = {
     };
   },
   columns: [
-    { header: 'Date', cell: (e) => shortDate(e.date, true) },
+    { header: 'Date', cell: (e) => shortDate(e.date, true), phone: 'meta' },
     {
       header: 'Category',
       cell: (e) => (
@@ -535,13 +552,20 @@ const expenseConfig: RecordConfig<'expenses'> = {
           {EXPENSE_CATEGORIES[e.category].label}
           {e.note && <span className="row-note">{e.note}</span>}
         </>
-      )
+      ),
+      phone: 'title'
     },
     {
       header: 'App',
-      cell: (e) => (e.platform ? PLATFORMS[e.platform].label : 'Shared')
+      cell: (e) => (e.platform ? PLATFORMS[e.platform].label : 'Shared'),
+      phone: 'meta'
     },
-    { header: 'Amount', cell: (e) => money(e.amountCents), numeric: true }
+    {
+      header: 'Amount',
+      cell: (e) => money(e.amountCents),
+      numeric: true,
+      phone: 'value'
+    }
   ],
   describe: (e) =>
     `${EXPENSE_CATEGORIES[e.category].label} expense on ${shortDate(e.date, true)}`
@@ -586,9 +610,14 @@ const tripConfig: RecordConfig<'trips'> = {
     purpose: field(form, 'purpose')
   }),
   columns: [
-    { header: 'Date', cell: (t) => shortDate(t.date, true) },
-    { header: 'Purpose', cell: (t) => t.purpose },
-    { header: 'Miles', cell: (t) => formatMiles(t.milesTenths), numeric: true }
+    { header: 'Date', cell: (t) => shortDate(t.date, true), phone: 'meta' },
+    { header: 'Purpose', cell: (t) => t.purpose, phone: 'title' },
+    {
+      header: 'Miles',
+      cell: (t) => `${formatMiles(t.milesTenths)} mi`,
+      numeric: true,
+      phone: 'value'
+    }
   ],
   describe: (t) => `trip on ${shortDate(t.date, true)}`
 };

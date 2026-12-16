@@ -401,6 +401,10 @@ legend {
     flex-wrap: nowrap;
     overflow-x: auto;
     margin: 0 -8px;
+    scrollbar-width: none;
+  }
+  .topbar nav::-webkit-scrollbar {
+    display: none;
   }
   .topbar nav a {
     white-space: nowrap;
@@ -900,7 +904,9 @@ h3 {
   border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
 }
 
-/* On phones, each table row becomes a labeled card: no sideways scrolling. */
+/* On phones each record is two lines, no sideways scrolling:
+   [title ........ value]
+   [meta · meta · meta    Edit Delete] */
 @media (max-width: 640px) {
   .records-table thead {
     position: absolute;
@@ -910,38 +916,57 @@ h3 {
     clip: rect(0 0 0 0);
   }
   .records-table,
-  .records-table tbody,
-  .records-table tr,
-  .records-table td {
+  .records-table tbody {
     display: block;
-    width: 100%;
   }
   .records-table tr {
-    padding: 10px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+    row-gap: 4px;
+    padding: 12px 0;
     border-bottom: 1px solid var(--line);
   }
+  /* Line break between the two lines (a flex item placed by order). */
+  .records-table tr::after {
+    content: '';
+    flex-basis: 100%;
+    order: 2;
+  }
   .records-table td {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 3px 0;
+    display: block;
+    padding: 0;
     border: 0;
     white-space: normal;
-    text-align: right;
-  }
-  .records-table td::before {
-    content: attr(data-label);
-    color: var(--ink-2);
     text-align: left;
   }
-  .records-table td.row-actions {
-    justify-content: flex-end;
-    padding-top: 8px;
+  .records-table td.cell-title {
+    order: 1;
+    font-weight: 600;
+    flex: 1 1 auto;
+    min-width: 0;
   }
-  .records-table td.row-actions::before {
-    content: none;
+  .records-table td.cell-value {
+    order: 1;
+    margin-left: auto;
+    font-weight: 600;
+  }
+  .records-table td.cell-meta {
+    order: 3;
+    color: var(--ink-2);
+    font-size: 0.85rem;
+  }
+  .records-table td.cell-meta ~ td.cell-meta::before {
+    content: '· ';
+  }
+  .records-table td.row-actions {
+    order: 4;
+    margin-left: auto;
+    display: flex;
+    gap: 16px;
   }
   .row-note {
-    text-align: right;
+    font-weight: 400;
   }
 }
