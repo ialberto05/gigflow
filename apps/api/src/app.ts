@@ -12,7 +12,9 @@ import {
   type SessionUser
 } from './auth/sessions';
 import type { AppConfig } from './config';
+import { LoginThrottle } from './auth/throttle';
 import type { Db } from './db/client';
+import { accountRoutes } from './routes/account';
 import { authRoutes } from './routes/auth';
 import { recordRoutes } from './routes/records';
 import { summaryRoutes } from './routes/summary';
@@ -24,6 +26,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     db: Db;
     config: AppConfig;
+    loginThrottle: LoginThrottle;
   }
 }
 
@@ -55,6 +58,7 @@ export async function buildApp(
   });
   app.decorate('db', db);
   app.decorate('config', config);
+  app.decorate('loginThrottle', new LoginThrottle());
   app.decorateRequest('user', null);
 
   await app.register(helmet, {
@@ -123,6 +127,7 @@ export async function buildApp(
 
   app.get('/api/health', async () => ({ ok: true }));
   await app.register(authRoutes);
+  await app.register(accountRoutes);
   await app.register(recordRoutes);
   await app.register(summaryRoutes);
 

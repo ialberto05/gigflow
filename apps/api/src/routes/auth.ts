@@ -4,11 +4,11 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { requireUser } from '../app';
 import { decoyHash, hashPassword, verifyPassword } from '../auth/password';
-import { SESSION_COOKIE, createSession, deleteSession } from '../auth/sessions';
+import { SESSION_COOKIE, deleteSession, issueSession } from '../auth/sessions';
 import { users } from '../db/schema';
 import { seedDemoData } from '../demo/seed';
 
-const credentials = z.object({
+export const credentials = z.object({
   email: z
     .string()
     .trim()
@@ -29,16 +29,8 @@ const AUTH_RATE_LIMIT = { max: 10, timeWindow: '1 minute' };
 export async function authRoutes(app: FastifyInstance) {
   const { db, config } = app;
 
-  async function startSession(reply: FastifyReply, userId: string) {
-    const { token, expiresAt } = await createSession(db, userId);
-    reply.setCookie(SESSION_COOKIE, token, {
-      httpOnly: true,
-      secure: config.isProduction,
-      sameSite: 'lax',
-      path: '/',
-      expires: expiresAt
-    });
-  }
+  const startSession = (reply: FastifyReply, userId: string) =>
+    issueSession(db, reply, userId, config.isProduction);
 
   app.post(
     '/api/auth/signup',
@@ -78,6 +70,14 @@ export async function authRoutes(app: FastifyInstance) {
       const { email, password } = credentials
         .extend({ password: z.string().max(200) })
         .parse(request.body);
+      const wait = app.loginThrottle.retryAfter(email);
+      if (wait > 0) {
+        return reply.status(429).header('retry-after', String(wait)).send({
+          error: 'too_many_attempts',
+          message:
+            'Too many failed sign-in attempts for this account. Try again in a few minutes.'
+        });
+      }
       const [user] = await db
         .select()
         .from(users)
@@ -88,11 +88,13 @@ export async function authRoutes(app: FastifyInstance) {
         user?.passwordHash ?? (await decoyHash(config.hashCost))
       );
       if (!user || !valid || user.isDemo) {
+        app.loginThrottle.fail(email);
         return reply.status(401).send({
           error: 'invalid_credentials',
           message: 'Email or password is incorrect.'
         });
       }
+      app.loginThrottle.succeed(email);
       await startSession(reply, user.id);
       return {
         user: {
@@ -126,7 +128,7 @@ export async function authRoutes(app: FastifyInstance) {
   /**
    * One-click demo: a throwaway account filled with realistic sample data,
    * so reviewers can try GigFlow without signing up. Demo accounts can't
-   * log in with a password and are deleted after 24 hours.
+   * log in with a password and are removed once 24 hours old.
    */
   app.post(
     '/api/auth/demo',

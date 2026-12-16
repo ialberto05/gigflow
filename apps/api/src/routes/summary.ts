@@ -10,17 +10,14 @@ import {
   todayIso,
   weekdayPerformance,
   weeklySeries,
-  type Expense,
-  type GigRecords,
-  type Shift,
-  type Trip
+  type GigRecords
 } from '@gigflow/core';
 import { and, eq, gte, lte } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { HttpError, requireUser } from '../app';
 import type { Db } from '../db/client';
-import { expenses, shifts, trips } from '../db/schema';
+import { expenses, shifts, toExpense, trips } from '../db/schema';
 
 const isoDate = z
   .string()
@@ -46,13 +43,9 @@ async function loadRecords(
     db.select().from(trips).where(inRange(trips))
   ]);
   return {
-    shifts: s as Shift[],
-    expenses: e.map((x) => ({
-      ...x,
-      platform: x.platform ?? undefined,
-      note: x.note ?? undefined
-    })) as Expense[],
-    trips: t as Trip[]
+    shifts: s,
+    expenses: e.map(toExpense),
+    trips: t
   };
 }
 
