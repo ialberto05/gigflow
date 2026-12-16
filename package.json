@@ -1,10 +1,8 @@
 {
-  "name": "money-tracker",
-  "version": "0.0.1",
+  "name": "gigflow",
+  "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@auth0/auth0-react": "^2.1.1",
-    "@sentry/browser": "^4.4.1",
     "@types/jest": "^27.5.2",
     "@types/lodash": "^4.14.164",
     "@types/node": "^12.19.3",
@@ -40,9 +38,6 @@
     "typesafe-actions": "^2.2.0",
     "typescript": "^3.7.5"
   },
-  "devDependencies": {
-    "surge": "^0.23.1"
-  },
   "engines": {
     "node": ">=8.12",
     "npm": ">=6"
@@ -52,8 +47,7 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test --env=jsdom",
-    "eject": "react-scripts eject",
-    "deploy": "npm run build && cd build && mv index.html 200.html && surge ./ app.moneytracker.cc && surge ./ demo.moneytracker.cc"
+    "eject": "react-scripts eject"
   },
   "browserslist": [
     ">0.2%",
