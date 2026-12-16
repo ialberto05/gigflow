@@ -10,18 +10,18 @@
 
 ### 1. Removed the original author's services and telemetry ([ADR 0002](../adr/0002-remove-inherited-services.md))
 
-| Removed | Why |
-|---|---|
-| Google Analytics tag (`public/index.html`) | Would send our users' behavior to the original author's analytics. The tag was also placed outside `<head>`/`<body>`, which is invalid HTML. |
-| Sentry init and Sentry error boundary | Would send our users' errors to his Sentry project. Replaced by a local `ErrorBoundary` with a recovery screen. |
-| Auth0 provider, login button, logout call | Hard-coded to his Auth0 tenant (the env vars that existed were ignored). |
-| CouchDB demo databases, Lambda URL, Auth0 values (`.env`, `.env.production`) | Endpoints on his infrastructure. `.env` now holds only non-secret settings, with a warning that `REACT_APP_*` values are public. |
-| Demo banner | Linked users to his live app. |
-| `src/webtasks/` (Auth0 Rule, Webtask) | Dead code: both platforms are retired. It also stored per-user database passwords that the client then kept in `localStorage`. |
-| `lambda-exchange/` | His AWS deployment. The cross-rate logic is kept in git history for porting in Phase 2. |
-| `deploy` script, `surge` | Deployed to his `*.moneytracker.cc` domains. |
-| `.codeclimate.yml` | Configuration for his Code Climate project. |
-| `docs/` Jekyll site | His marketing site: domain (CNAME), privacy policy, terms, Google site verification, icons and screenshots. |
+| Removed                                                                      | Why                                                                                                                                          |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google Analytics tag (`public/index.html`)                                   | Would send our users' behavior to the original author's analytics. The tag was also placed outside `<head>`/`<body>`, which is invalid HTML. |
+| Sentry init and Sentry error boundary                                        | Would send our users' errors to his Sentry project. Replaced by a local `ErrorBoundary` with a recovery screen.                              |
+| Auth0 provider, login button, logout call                                    | Hard-coded to his Auth0 tenant (the env vars that existed were ignored).                                                                     |
+| CouchDB demo databases, Lambda URL, Auth0 values (`.env`, `.env.production`) | Endpoints on his infrastructure. `.env` now holds only non-secret settings, with a warning that `REACT_APP_*` values are public.             |
+| Demo banner                                                                  | Linked users to his live app.                                                                                                                |
+| `src/webtasks/` (Auth0 Rule, Webtask)                                        | Dead code: both platforms are retired. It also stored per-user database passwords that the client then kept in `localStorage`.               |
+| `lambda-exchange/`                                                           | His AWS deployment. The cross-rate logic is kept in git history for porting in Phase 2.                                                      |
+| `deploy` script, `surge`                                                     | Deployed to his `*.moneytracker.cc` domains.                                                                                                 |
+| `.codeclimate.yml`                                                           | Configuration for his Code Climate project.                                                                                                  |
+| `docs/` Jekyll site                                                          | His marketing site: domain (CNAME), privacy policy, terms, Google site verification, icons and screenshots.                                  |
 
 ### 2. Rebrand
 
@@ -49,13 +49,13 @@
 
 ## Verification
 
-| Check | Before (baseline on `main`) | After |
-|---|---|---|
-| Unit tests | 31/32 suites, 181/181 tests pass | 32/33 suites, **184/184** tests pass (3 new) |
-| Production build | Compiles; JS 269.78 kB gzip | Compiles; **JS 225.76 kB gzip (−16%)** from removing Sentry and Auth0 |
-| `npm audit` | 120 (9 critical, 36 high) | **112 (6 critical, 35 high)** |
-| Original project's IDs or URLs in the built bundle | Present | **None** (searched for GA ID, Sentry, Auth0, moneytracker) |
-| Manual end-to-end check (headless Chrome) | n/a | Setup → create account → dashboard → settings. No console errors. |
+| Check                                              | Before (baseline on `main`)      | After                                                                 |
+| -------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------- |
+| Unit tests                                         | 31/32 suites, 181/181 tests pass | 32/33 suites, **184/184** tests pass (3 new)                          |
+| Production build                                   | Compiles; JS 269.78 kB gzip      | Compiles; **JS 225.76 kB gzip (−16%)** from removing Sentry and Auth0 |
+| `npm audit`                                        | 120 (9 critical, 36 high)        | **112 (6 critical, 35 high)**                                         |
+| Original project's IDs or URLs in the built bundle | Present                          | **None** (searched for GA ID, Sentry, Auth0, moneytracker)            |
+| Manual end-to-end check (headless Chrome)          | n/a                              | Setup → create account → dashboard → settings. No console errors.     |
 
 **The one failing suite is environmental, not a regression.** `User.reducer.test.ts` imports the Node build of PouchDB, which needs the native `leveldown` module. This Mac's Xcode command-line tools are broken, so the module can't compile here, and dependencies were installed with `npm ci --force --ignore-scripts`. It fails the same way on the untouched baseline. It should pass in GitHub Actions (Linux with build tools), and it goes away in Phase 1 when PouchDB is removed.
 
