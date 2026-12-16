@@ -48,12 +48,34 @@ export function requireUser(user: SessionUser | null): SessionUser {
   return user;
 }
 
+/**
+ * Structured JSON logs (pino). Credentials never reach the log: Fastify's
+ * default serializers omit headers, and the redaction below keeps it that
+ * way if a serializer is ever widened.
+ */
+export const LOG_REDACT = [
+  'req.headers.cookie',
+  'req.headers.authorization',
+  'res.headers["set-cookie"]',
+  'req.body.password',
+  'req.body.currentPassword',
+  'req.body.newPassword'
+];
+
 export async function buildApp(
   db: Db,
-  config: AppConfig
+  config: AppConfig,
+  { logStream }: { logStream?: NodeJS.WritableStream } = {}
 ): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: config.isProduction ? { level: 'info' } : false,
+    logger:
+      config.logLevel === 'silent'
+        ? false
+        : {
+            level: config.logLevel,
+            redact: { paths: LOG_REDACT, censor: '[redacted]' },
+            ...(logStream ? { stream: logStream } : {})
+          },
     trustProxy: config.trustProxy,
     bodyLimit: 64 * 1024
   });
@@ -97,6 +119,11 @@ export async function buildApp(
   app.addHook('preHandler', async (request) => {
     const token = request.cookies[SESSION_COOKIE];
     request.user = token ? await userForToken(db, token) : null;
+  });
+
+  // Lets a user quote an ID that matches the server log line.
+  app.addHook('onSend', async (request, reply) => {
+    reply.header('x-request-id', request.id);
   });
 
   app.setErrorHandler((error, request, reply) => {

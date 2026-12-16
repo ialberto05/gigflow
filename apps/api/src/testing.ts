@@ -13,7 +13,8 @@ export const TEST_CONFIG: AppConfig = {
   hashCost: { N: 2 ** 10, r: 8, p: 1 },
   demoEnabled: true,
   trustProxy: false,
-  timeZone: 'America/Los_Angeles'
+  timeZone: 'America/Los_Angeles',
+  logLevel: 'silent'
 };
 
 export interface TestContext {
@@ -24,11 +25,16 @@ export interface TestContext {
 
 /** A fresh app backed by an in-memory PostgreSQL (PGlite) with migrations applied. */
 export async function createTestApp(
-  overrides: Partial<AppConfig> = {}
+  overrides: Partial<AppConfig> = {},
+  options: Parameters<typeof buildApp>[2] = {}
 ): Promise<TestContext> {
   const database = createDatabase();
   await database.migrate();
-  const app = await buildApp(database.db, { ...TEST_CONFIG, ...overrides });
+  const app = await buildApp(
+    database.db,
+    { ...TEST_CONFIG, ...overrides },
+    options
+  );
   return {
     app,
     database,

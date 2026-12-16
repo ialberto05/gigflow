@@ -15,6 +15,19 @@ export interface AppConfig {
   trustProxy: boolean;
   /** Time zone used for "today" (California MVP). */
   timeZone: string;
+  /** JSON log level; 'silent' turns logging off. */
+  logLevel: LogLevel;
+}
+
+export const LOG_LEVELS = ['silent', 'error', 'warn', 'info', 'debug'] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+
+function logLevel(value: string | undefined, isProduction: boolean): LogLevel {
+  if (value === undefined) return isProduction ? 'info' : 'silent';
+  const level = LOG_LEVELS.find((l) => l === value);
+  if (!level)
+    throw new Error(`LOG_LEVEL must be one of ${LOG_LEVELS.join(', ')}`);
+  return level;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -32,6 +45,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     hashCost: OWASP_COST,
     demoEnabled: env.DEMO_ENABLED !== 'false',
     trustProxy: env.TRUST_PROXY === 'true',
-    timeZone: env.APP_TIME_ZONE ?? 'America/Los_Angeles'
+    timeZone: env.APP_TIME_ZONE ?? 'America/Los_Angeles',
+    logLevel: logLevel(env.LOG_LEVEL, isProduction)
   };
 }
