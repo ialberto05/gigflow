@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { OWASP_COST, type HashCost } from './auth/password';
 
 export interface AppConfig {
@@ -26,7 +27,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     host: env.HOST ?? (isProduction ? '0.0.0.0' : '127.0.0.1'),
     port: Number(env.PORT ?? 3000),
     isProduction,
-    webDist: env.WEB_DIST,
+    // Static file serving needs an absolute path; accept relative ones.
+    webDist: env.WEB_DIST ? resolve(env.WEB_DIST) : undefined,
     hashCost: OWASP_COST,
     demoEnabled: env.DEMO_ENABLED !== 'false',
     trustProxy: env.TRUST_PROXY === 'true',

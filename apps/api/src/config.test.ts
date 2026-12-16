@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OWASP_COST } from './auth/password';
 import { loadConfig } from './config';
@@ -14,6 +15,12 @@ describe('loadConfig', () => {
       timeZone: 'America/Los_Angeles',
       hashCost: OWASP_COST
     });
+  });
+
+  it('resolves a relative web build folder to an absolute path', () => {
+    expect(loadConfig({ WEB_DIST: 'apps/web/dist' }).webDist).toBe(
+      resolve('apps/web/dist')
+    );
   });
 
   it('requires a database in production and listens on all interfaces', () => {
