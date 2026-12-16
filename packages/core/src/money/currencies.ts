@@ -1,6 +1,7 @@
 // Currency reference data, ported from Money Tracker (MIT, (c) 2017 Anatoliy Yastreb).
 // `exp` is the number of decimal places of the minor unit (USD: 2 -> cents).
-// Generated from legacy/src/entities/Currency.ts; edit here from now on.
+// Generated from Money Tracker's src/entities/Currency.ts (git tag
+// money-tracker-final); edit here from now on.
 
 export interface CurrencyInfo {
   readonly name: string;
