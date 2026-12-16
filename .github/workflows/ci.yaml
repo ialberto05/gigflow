@@ -43,23 +43,3 @@ jobs:
           curl -sf -b jar "http://127.0.0.1:3100/api/summary?from=2026-01-01&to=2026-12-31&asOf=2026-12-31" | grep -q grossCents
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
-
-  legacy:
-    # The original Money Tracker app stays tested until apps/web replaces it.
-    name: Legacy app tests
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: legacy
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22.x
-          cache: npm
-          cache-dependency-path: legacy/package-lock.json
-      - run: npm ci --force
-      - run: npm test
-        env:
-          CI: true
-      - run: npm run build

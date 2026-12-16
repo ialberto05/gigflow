@@ -23,7 +23,4 @@ jobs:
       - uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
-          config: |
-            paths-ignore:
-              - legacy
       - uses: github/codeql-action/analyze@v4

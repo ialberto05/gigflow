@@ -26,7 +26,6 @@ GigFlow is a portfolio project, not tax advice.
 | `packages/core` | Framework-free TypeScript: money, dates, gig records, profit and hourly pay, tax estimator, analytics. Shared by API and web. |
 | `apps/api`      | Fastify API: session auth, PostgreSQL via Drizzle (PGlite locally and in tests), records and dashboard summary.               |
 | `apps/web`      | The GigFlow web app (Vite, React, React Router, TanStack Query).                                                              |
-| `legacy/`       | The original Money Tracker app, kept running and tested until `apps/web` replaces it.                                         |
 | `docs/`         | [Product definition](docs/product/), [roadmap](docs/ROADMAP.md), [ADRs](docs/adr/), [phase reports](docs/phase-reports/).     |
 
 ## Running locally
@@ -47,8 +46,6 @@ Open the web app and choose **Try the demo** for a seeded account. Configuration
 ### Deploying
 
 The repository includes a [`Dockerfile`](Dockerfile) (one container serving the API and the web app) and a [Render blueprint](render.yaml) that also creates the PostgreSQL database. Set `DATABASE_URL` for any other host; migrations run at startup.
-
-The legacy app has its own dependencies: `cd legacy && npm ci --force && npm start`. On macOS without working Xcode command-line tools, add `--ignore-scripts` to its `npm ci`; see the [Phase 0 report](docs/phase-reports/phase-0.md).
 
 ## Documentation
 

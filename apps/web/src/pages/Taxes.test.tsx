@@ -111,3 +111,72 @@ describe('Settings page', () => {
     });
   });
 });
+
+describe('Settings security', () => {
+  it('refuses mismatched new passwords without calling the API', async () => {
+    const calls = mockApi({ 'GET /api/auth/me': () => ({ body: { user } }) });
+    renderWithProviders(<Settings />);
+    fireEvent.change(await screen.findByLabelText('Current password'), {
+      target: { value: 'old password!!' }
+    });
+    fireEvent.change(screen.getByLabelText(/^New password/), {
+      target: { value: 'a new passphrase' }
+    });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), {
+      target: { value: 'a different one' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('don’t match');
+    expect(calls.some((c) => c.path === '/api/account/password')).toBe(false);
+  });
+
+  it('changes the password and confirms it', async () => {
+    const calls = mockApi({
+      'GET /api/auth/me': () => ({ body: { user } }),
+      'POST /api/account/password': () => ({ body: { user } })
+    });
+    renderWithProviders(<Settings />);
+    fireEvent.change(await screen.findByLabelText('Current password'), {
+      target: { value: 'old password!!' }
+    });
+    fireEvent.change(screen.getByLabelText(/^New password/), {
+      target: { value: 'a new passphrase' }
+    });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), {
+      target: { value: 'a new passphrase' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByText(/Password changed/)).toBeInTheDocument();
+    expect(calls.find((c) => c.path === '/api/account/password')?.body).toEqual(
+      { currentPassword: 'old password!!', newPassword: 'a new passphrase' }
+    );
+  });
+
+  it('deletes the account only after the password is entered', async () => {
+    const calls = mockApi({
+      'GET /api/auth/me': () => ({ body: { user } }),
+      'DELETE /api/account': () => ({ status: 204 })
+    });
+    renderWithProviders(<Settings />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Delete my account…' })
+    );
+    fireEvent.change(screen.getByLabelText('Enter your password to confirm'), {
+      target: { value: 'my password!!' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Permanently delete' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'DELETE')?.body).toEqual({
+        password: 'my password!!'
+      })
+    );
+  });
+
+  it('links to the CSV exports', async () => {
+    mockApi({ 'GET /api/auth/me': () => ({ body: { user } }) });
+    renderWithProviders(<Settings />);
+    expect(
+      await screen.findByRole('link', { name: 'Shifts (CSV)' })
+    ).toHaveAttribute('href', '/api/export/shifts');
+  });
+});

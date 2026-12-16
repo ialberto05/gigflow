@@ -1,3 +1,4 @@
+import type { Expense, ExpenseCategory, Platform } from '@gigflow/core';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -60,7 +61,7 @@ export const shifts = pgTable(
     id: id(),
     userId: owner(),
     date: date('date', { mode: 'string' }).notNull(),
-    platform: text('platform').notNull(),
+    platform: text('platform').$type<Platform>().notNull(),
     minutes: integer('minutes').notNull(),
     payCents: integer('pay_cents').notNull(),
     tipsCents: integer('tips_cents').notNull().default(0),
@@ -83,9 +84,9 @@ export const expenses = pgTable(
     id: id(),
     userId: owner(),
     date: date('date', { mode: 'string' }).notNull(),
-    category: text('category').notNull(),
+    category: text('category').$type<ExpenseCategory>().notNull(),
     amountCents: integer('amount_cents').notNull(),
-    platform: text('platform'),
+    platform: text('platform').$type<Platform>(),
     note: text('note'),
     createdAt: createdAt()
   },
@@ -110,5 +111,14 @@ export const trips = pgTable(
     check('trips_miles_positive', sql`${t.milesTenths} > 0`)
   ]
 );
+
+/** A database expense row as the core Expense type (null -> undefined). */
+export function toExpense(row: typeof expenses.$inferSelect): Expense {
+  return {
+    ...row,
+    platform: row.platform ?? undefined,
+    note: row.note ?? undefined
+  };
+}
 
 export const schema = { users, sessions, shifts, expenses, trips };
