@@ -151,6 +151,21 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
+  it('returns to the sign-in page after signing out', async () => {
+    mockApi({
+      'GET /api/auth/me': () => ({ body: { user } }),
+      'GET /api/summary': () => ({ body: summary }),
+      'POST /api/auth/logout': () => ({ status: 204 })
+    });
+    renderWithProviders(<App />);
+    await screen.findByRole('region', { name: 'Key numbers' });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(
+      await screen.findByRole('button', { name: 'Try the demo, no sign-up' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Key numbers' })).toBeNull();
+  });
+
   it('shows the error from a failed sign-in', async () => {
     mockApi({
       'GET /api/auth/me': () => ({ status: 401, body: {} }),

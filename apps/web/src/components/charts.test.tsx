@@ -53,7 +53,7 @@ describe('SegmentedBar', () => {
       screen.getByRole('button', { name: 'Self-employment: 750, 75%' })
     ).toBeInTheDocument();
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(
-      ['Self-employment', 'Federal']
+      ['Self-employment 75%', 'Federal 25%']
     );
   });
 });

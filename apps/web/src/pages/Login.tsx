@@ -2,14 +2,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ApiError, api, type User } from '../api';
+import { switchUser } from '../auth';
 
 export function Login() {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const onSuccess = ({ user }: { user: User }) => {
-    queryClient.clear();
-    queryClient.setQueryData(['me'], user);
+    switchUser(queryClient, user);
     void navigate('/', { replace: true });
   };
   const auth = useMutation({

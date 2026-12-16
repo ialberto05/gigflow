@@ -9,7 +9,7 @@ import {
   useLocation
 } from 'react-router';
 import { api } from './api';
-import { useCurrentUser } from './auth';
+import { switchUser, useCurrentUser } from './auth';
 import { Dashboard } from './pages/Dashboard';
 import { Login } from './pages/Login';
 import { Privacy } from './pages/Privacy';
@@ -34,8 +34,7 @@ function Layout() {
   const logout = useMutation({
     mutationFn: api.logout,
     onSuccess: () => {
-      queryClient.clear();
-      queryClient.setQueryData(['me'], null);
+      switchUser(queryClient, null);
     }
   });
   return (
