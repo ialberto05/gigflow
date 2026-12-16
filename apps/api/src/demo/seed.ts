@@ -54,6 +54,9 @@ const PROFILES: PlatformProfile[] = [
 
 export function generateDemoRecords(asOf: string, seed = 2026) {
   const rand = random(seed);
+  // Separate stream for engaged time, so adding it left the rest unchanged.
+  const engagedRand = random(seed + 1);
+  const share = ([lo, hi]: [number, number]) => lo + (hi - lo) * engagedRand();
   const between = ([lo, hi]: [number, number]) => lo + (hi - lo) * rand();
   const start =
     `${asOf.slice(0, 4)}-01-01` < addDays(asOf, -84)
@@ -75,13 +78,20 @@ export function generateDemoRecords(asOf: string, seed = 2026) {
           PROFILES[Math.floor(rand() * PROFILES.length)] ?? DOORDASH;
         const hours = between(weekend ? [3, 6] : [2, 4.5]);
         const pay = hours * between(profile.pay) * (weekend ? 1.1 : 1);
+        const minutes = Math.round(hours * 60);
+        const milesTenths = Math.round(
+          hours * between(profile.milesPerHour) * 10
+        );
         shiftRows.push({
           date,
           platform: profile.platform,
-          minutes: Math.round(hours * 60),
+          minutes,
           payCents: Math.round(pay * 100),
           tipsCents: Math.round(pay * between(profile.tips) * 100),
-          milesTenths: Math.round(hours * between(profile.milesPerHour) * 10)
+          milesTenths,
+          // Time and miles on active orders, as the apps report them.
+          engagedMinutes: Math.round(minutes * share([0.35, 0.55])),
+          engagedMilesTenths: Math.round(milesTenths * share([0.7, 0.85]))
         });
       }
     }

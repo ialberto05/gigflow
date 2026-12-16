@@ -4,7 +4,12 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { requireUser } from '../app';
 import { decoyHash, hashPassword, verifyPassword } from '../auth/password';
-import { SESSION_COOKIE, deleteSession, issueSession } from '../auth/sessions';
+import {
+  SESSION_COOKIE,
+  deleteSession,
+  issueSession,
+  publicUserColumns
+} from '../auth/sessions';
 import { users } from '../db/schema';
 import { seedDemoData } from '../demo/seed';
 
@@ -22,7 +27,19 @@ export const credentials = z.object({
     .max(200, 'Use at most 200 characters.')
 });
 
-const profile = z.object({ filingStatus: z.enum(['single', 'married_joint']) });
+const profile = z
+  .object({
+    filingStatus: z.enum(['single', 'married_joint']),
+    /** Local minimum wage for Prop 22, in cents per hour; null = state. */
+    localMinWageCents: z
+      .number()
+      .int()
+      .min(1690, 'Enter a wage at or above the California minimum ($16.90).')
+      .max(10000)
+      .nullable()
+  })
+  .partial()
+  .refine((p) => Object.keys(p).length > 0, 'Nothing to update.');
 
 const AUTH_RATE_LIMIT = { max: 10, timeWindow: '1 minute' };
 
@@ -51,12 +68,7 @@ export async function authRoutes(app: FastifyInstance) {
       const [user] = await db
         .insert(users)
         .values({ email, passwordHash })
-        .returning({
-          id: users.id,
-          email: users.email,
-          filingStatus: users.filingStatus,
-          isDemo: users.isDemo
-        });
+        .returning(publicUserColumns);
       if (!user) throw new Error('Failed to create user');
       await startSession(reply, user.id);
       return reply.status(201).send({ user });
@@ -101,7 +113,8 @@ export async function authRoutes(app: FastifyInstance) {
           id: user.id,
           email: user.email,
           filingStatus: user.filingStatus,
-          isDemo: user.isDemo
+          isDemo: user.isDemo,
+          localMinWageCents: user.localMinWageCents
         }
       };
     }
@@ -120,9 +133,9 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.put('/api/profile', async (request) => {
     const user = requireUser(request.user);
-    const { filingStatus } = profile.parse(request.body);
-    await db.update(users).set({ filingStatus }).where(eq(users.id, user.id));
-    return { user: { ...user, filingStatus } };
+    const changes = profile.parse(request.body);
+    await db.update(users).set(changes).where(eq(users.id, user.id));
+    return { user: { ...user, ...changes } };
   });
 
   /**
@@ -151,12 +164,7 @@ export async function authRoutes(app: FastifyInstance) {
           passwordHash: 'disabled',
           isDemo: true
         })
-        .returning({
-          id: users.id,
-          email: users.email,
-          filingStatus: users.filingStatus,
-          isDemo: users.isDemo
-        });
+        .returning(publicUserColumns);
       if (!user) throw new Error('Failed to create demo user');
       await seedDemoData(db, user.id, config.timeZone);
       await startSession(reply, user.id);

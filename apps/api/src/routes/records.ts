@@ -21,23 +21,40 @@ const category = z.enum(
   Object.keys(EXPENSE_CATEGORIES) as [ExpenseCategory, ...ExpenseCategory[]]
 );
 
-export const shiftInput = z.object({
-  date: isoDate,
-  platform,
-  minutes: z
-    .number()
-    .int()
-    .min(1, 'Log at least one minute.')
-    .max(24 * 60),
-  payCents: cents(5_000_00),
-  tipsCents: cents(5_000_00).default(0),
-  milesTenths: z
-    .number()
-    .int()
-    .min(0)
-    .max(1_000 * 10)
-    .default(0)
-});
+export const shiftInput = z
+  .object({
+    date: isoDate,
+    platform,
+    minutes: z
+      .number()
+      .int()
+      .min(1, 'Log at least one minute.')
+      .max(24 * 60),
+    payCents: cents(5_000_00),
+    tipsCents: cents(5_000_00).default(0),
+    milesTenths: z
+      .number()
+      .int()
+      .min(0)
+      .max(1_000 * 10)
+      .default(0),
+    engagedMinutes: z
+      .number()
+      .int()
+      .min(0)
+      .max(24 * 60)
+      .nullish(),
+    engagedMilesTenths: z
+      .number()
+      .int()
+      .min(0)
+      .max(1_000 * 10)
+      .nullish()
+  })
+  .refine((s) => s.engagedMinutes == null || s.engagedMinutes <= s.minutes, {
+    message: 'Engaged time can’t be longer than the time online.',
+    path: ['engagedMinutes']
+  });
 
 export const expenseInput = z.object({
   date: isoDate,

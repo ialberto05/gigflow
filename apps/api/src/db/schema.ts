@@ -38,9 +38,17 @@ export const users = pgTable(
       .notNull()
       .default('single'),
     isDemo: boolean('is_demo').notNull().default(false),
+    /** A city minimum wage above California's, for the Prop 22 check. */
+    localMinWageCents: integer('local_min_wage_cents'),
     createdAt: createdAt()
   },
-  (t) => [uniqueIndex('users_email_unique').on(t.email)]
+  (t) => [
+    uniqueIndex('users_email_unique').on(t.email),
+    check(
+      'users_local_min_wage_range',
+      sql`${t.localMinWageCents} is null or (${t.localMinWageCents} > 0 and ${t.localMinWageCents} <= 10000)`
+    )
+  ]
 );
 
 export const sessions = pgTable(
@@ -66,9 +74,20 @@ export const shifts = pgTable(
     payCents: integer('pay_cents').notNull(),
     tipsCents: integer('tips_cents').notNull().default(0),
     milesTenths: integer('miles_tenths').notNull().default(0),
+    /** From the app's statement (accepted -> completed); for Prop 22. */
+    engagedMinutes: integer('engaged_minutes'),
+    engagedMilesTenths: integer('engaged_miles_tenths'),
     createdAt: createdAt()
   },
   (t) => [
+    check(
+      'shifts_engaged_within_shift',
+      sql`${t.engagedMinutes} is null or (${t.engagedMinutes} >= 0 and ${t.engagedMinutes} <= ${t.minutes})`
+    ),
+    check(
+      'shifts_engaged_miles_nonnegative',
+      sql`${t.engagedMilesTenths} is null or ${t.engagedMilesTenths} >= 0`
+    ),
     index('shifts_user_date_idx').on(t.userId, t.date),
     check('shifts_minutes_positive', sql`${t.minutes} > 0`),
     check(
