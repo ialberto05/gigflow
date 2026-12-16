@@ -1,5 +1,6 @@
 import {
   TAX_YEARS,
+  addDays,
   expensesByCategory,
   incomeVolatility,
   isIsoDate,
@@ -98,6 +99,11 @@ export async function summaryRoutes(app: FastifyInstance) {
     const mileageRateTenthCents = taxYear(rateYear).mileageRateTenthCents;
     const profit = summarizeProfit(records, { range, mileageRateTenthCents });
     const weekly = weeklySeries(records, range);
+    // Weeks cut off by the range edges would look like bad weeks, so
+    // income stability is measured on full Monday-Sunday weeks only.
+    const fullWeeks = weekly.filter(
+      (w) => w.weekStart >= from && addDays(w.weekStart, 6) <= to
+    );
 
     let tax = null;
     if (TAX_YEARS[year]) {
@@ -127,7 +133,7 @@ export async function summaryRoutes(app: FastifyInstance) {
       profit,
       weekly,
       weekday: weekdayPerformance(records, range),
-      volatility: incomeVolatility(weekly),
+      volatility: incomeVolatility(fullWeeks),
       expensesByCategory: expensesByCategory(records, range),
       tax,
       taxUnavailableReason: tax

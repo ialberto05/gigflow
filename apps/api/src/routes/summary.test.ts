@@ -83,6 +83,39 @@ describe('GET /api/summary', () => {
     expect(body.tax.plan.nextInstallment).toMatchObject({ due: '2026-04-15' });
   });
 
+  it('measures income stability on full weeks only', async () => {
+    const request = await signUp(ctx.app);
+    // Four full weeks of $100, plus a tiny shift in a partial week at each edge.
+    for (const date of [
+      '2026-03-01',
+      '2026-03-02',
+      '2026-03-09',
+      '2026-03-16',
+      '2026-03-23',
+      '2026-03-30'
+    ]) {
+      const partial = date === '2026-03-01' || date === '2026-03-30';
+      await request('POST', '/api/shifts', {
+        date,
+        platform: 'doordash',
+        minutes: 60,
+        payCents: partial ? 500 : 10000
+      });
+    }
+    const body = (
+      await request(
+        'GET',
+        '/api/summary?from=2026-02-25&to=2026-04-01&asOf=2026-04-01'
+      )
+    ).json();
+    expect(body.weekly).toHaveLength(6);
+    expect(body.volatility).toMatchObject({
+      weeks: 4,
+      level: 'steady',
+      worstWeekCents: 10000
+    });
+  });
+
   it('validates the range', async () => {
     const request = await signUp(ctx.app);
     expect(
