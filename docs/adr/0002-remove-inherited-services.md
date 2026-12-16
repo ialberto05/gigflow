@@ -7,15 +7,15 @@
 
 The fork was still wired to the original author's live accounts:
 
-| Service | Where | Risk |
-|---|---|---|
-| Google Analytics (`G-XL98L737PP`, `UA-111277242-1`) | `public/index.html`, Jekyll site | Our users' behavior sent to someone else's analytics |
-| Sentry DSN | `src/index.js` | Our users' errors and stack traces sent to someone else's project |
-| Auth0 tenant and client ID (hard-coded) | `src/containers/Root.js`, `.env` | Logins handled by someone else's identity tenant |
-| CouchDB sync and demo databases | `.env`, `User.saga.ts` | Data synced to someone else's server |
-| Exchange-rate Lambda URL | `.env` | Dependence on someone else's AWS bill and uptime |
-| Surge deploy to `*.moneytracker.cc` | `package.json` | Deploys aimed at someone else's domains |
-| Jekyll site, CNAME, privacy policy, terms, Google site verification | `docs/` | His legal documents and domain presented as ours |
+| Service                                                             | Where                            | Risk                                                              |
+| ------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------- |
+| Google Analytics (`G-XL98L737PP`, `UA-111277242-1`)                 | `public/index.html`, Jekyll site | Our users' behavior sent to someone else's analytics              |
+| Sentry DSN                                                          | `src/index.js`                   | Our users' errors and stack traces sent to someone else's project |
+| Auth0 tenant and client ID (hard-coded)                             | `src/containers/Root.js`, `.env` | Logins handled by someone else's identity tenant                  |
+| CouchDB sync and demo databases                                     | `.env`, `User.saga.ts`           | Data synced to someone else's server                              |
+| Exchange-rate Lambda URL                                            | `.env`                           | Dependence on someone else's AWS bill and uptime                  |
+| Surge deploy to `*.moneytracker.cc`                                 | `package.json`                   | Deploys aimed at someone else's domains                           |
+| Jekyll site, CNAME, privacy policy, terms, Google site verification | `docs/`                          | His legal documents and domain presented as ours                  |
 
 The Auth0 Rule and Webtask code (`src/webtasks/`) target platforms that have been retired.
 

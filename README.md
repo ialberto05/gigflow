@@ -2,7 +2,7 @@
 
 **Financial management for gig workers.** GigFlow helps independent workers who earn across several platforms (rideshare, delivery, freelance marketplaces) see what they really earn, track deductible expenses and mileage, and set aside enough for quarterly taxes. The MVP focuses on workers in the United States, starting with California.
 
-> **Status: early development (Phase 0 of 5).** The app currently runs as the inherited personal-finance tracker, rebranded and cleaned up. Gig-worker features arrive in Phase 4. See the [roadmap](docs/ROADMAP.md).
+> **Status: early development (Phase 1 of 5 complete).** The product is defined and the new foundation is in place: a tested domain core and a Vite + React app. The API arrives in Phase 2 and gig-worker features in Phase 4. See the [roadmap](docs/ROADMAP.md).
 
 ## Why GigFlow
 
@@ -16,23 +16,32 @@ Gig income is irregular, spread across platforms and taxed differently from a pa
 
 GigFlow is a portfolio project, not tax advice.
 
+## Repository layout
+
+| Path            | What it is                                                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core` | Framework-free TypeScript: money, dates, transactions, reports, CSV import. Shared by the web app and (from Phase 2) the API. |
+| `apps/web`      | The new GigFlow web app (Vite, React, TypeScript).                                                                            |
+| `legacy/`       | The original Money Tracker app, kept running and tested until `apps/web` replaces it.                                         |
+| `docs/`         | [Product definition](docs/product/), [roadmap](docs/ROADMAP.md), [ADRs](docs/adr/), [phase reports](docs/phase-reports/).     |
+
 ## Running locally
 
-Requires Node.js 20+ and npm.
+Requires Node.js 22.12+ and npm.
 
 ```bash
-npm ci --force          # --force: the inherited dependency tree has peer conflicts (fixed in Phase 1)
-npm start               # http://localhost:3000
-npm test                # Jest in watch mode; CI=true npm test for a single run
-npm run build           # production build in ./build
+npm ci                  # installs every workspace
+npm run dev             # web app at http://localhost:5173
+npm test                # all tests (Vitest)
+npm run check           # format, lint, typecheck and tests: what CI runs
+npm run build           # production build
 ```
 
-On macOS without working Xcode command-line tools, add `--ignore-scripts` to `npm ci`. It skips a native PouchDB module that the browser build doesn't need. See the [Phase 0 report](docs/phase-reports/phase-0.md).
-
-Data is currently stored only in your browser (IndexedDB via PouchDB). Use **Settings → Data Export** to keep a backup.
+The legacy app has its own dependencies: `cd legacy && npm ci --force && npm start`. On macOS without working Xcode command-line tools, add `--ignore-scripts` to its `npm ci`; see the [Phase 0 report](docs/phase-reports/phase-0.md).
 
 ## Documentation
 
+- [Product definition](docs/product/): personas, competitive analysis, prioritized requirements, success metrics
 - [Roadmap](docs/ROADMAP.md)
 - [Architecture decision records](docs/adr/)
 - [Phase reports](docs/phase-reports/)
