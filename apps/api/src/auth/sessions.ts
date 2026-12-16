@@ -21,11 +21,21 @@ export async function createSession(db: Db, userId: string) {
   return { token, expiresAt };
 }
 
+/** The user fields the API exposes; selected the same way everywhere. */
+export const publicUserColumns = {
+  id: users.id,
+  email: users.email,
+  filingStatus: users.filingStatus,
+  isDemo: users.isDemo,
+  localMinWageCents: users.localMinWageCents
+};
+
 export interface SessionUser {
   id: string;
   email: string;
   filingStatus: 'single' | 'married_joint';
   isDemo: boolean;
+  localMinWageCents: number | null;
 }
 
 export async function userForToken(
@@ -33,12 +43,7 @@ export async function userForToken(
   token: string
 ): Promise<SessionUser | null> {
   const [row] = await db
-    .select({
-      id: users.id,
-      email: users.email,
-      filingStatus: users.filingStatus,
-      isDemo: users.isDemo
-    })
+    .select(publicUserColumns)
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(

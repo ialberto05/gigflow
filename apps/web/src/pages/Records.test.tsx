@@ -36,7 +36,37 @@ describe('Log a shift', () => {
       minutes: 225,
       payCents: 106240,
       tipsCents: 3810,
-      milesTenths: 542
+      milesTenths: 542,
+      engagedMinutes: null,
+      engagedMilesTenths: null
+    });
+  });
+
+  it('sends optional Prop 22 engaged time and miles', async () => {
+    const calls = mockApi({
+      'GET /api/shifts': () => ({ body: { items: [] } }),
+      'POST /api/shifts': (body) => ({
+        status: 201,
+        body: { item: { id: 'x', ...(body as object) } }
+      })
+    });
+    renderWithProviders(<Shifts />);
+    fill('Date', '2026-03-02');
+    fill('App', 'doordash');
+    fill('Hours', '4');
+    fill('Minutes', '0');
+    fill('App pay ($)', '70');
+    fill('Engaged hours', '2');
+    fill('Engaged minutes', '30');
+    fill('Engaged miles', '35.5');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'POST')).toBe(true)
+    );
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+      minutes: 240,
+      engagedMinutes: 150,
+      engagedMilesTenths: 355
     });
   });
 
@@ -83,7 +113,9 @@ describe('editing and deleting', () => {
     minutes: 225,
     payCents: 106240,
     tipsCents: 3810,
-    milesTenths: 542
+    milesTenths: 542,
+    engagedMinutes: 150,
+    engagedMilesTenths: 400
   };
 
   it('loads a shift into the form and saves the changes with PUT', async () => {
@@ -117,7 +149,9 @@ describe('editing and deleting', () => {
       minutes: 225,
       payCents: 106240,
       tipsCents: 4000,
-      milesTenths: 542
+      milesTenths: 542,
+      engagedMinutes: 150,
+      engagedMilesTenths: 400
     });
     expect(
       await screen.findByRole('form', { name: 'Log a shift' })

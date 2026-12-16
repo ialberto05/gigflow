@@ -1,7 +1,7 @@
 # 0012: Retire the legacy Money Tracker app from the working tree
 
 - **Status:** Accepted
-- **Date:** 2026-12-16
+- **Date:** 2026-12-15
 - **Supersedes:** the "keep `legacy/` running" part of [ADR 0005](0005-monorepo-tooling.md); settles the open question in [ADR 0007](0007-phase-2-vertical-slice.md)
 
 ## Context

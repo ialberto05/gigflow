@@ -1,5 +1,9 @@
 import {
+  PAYCHECK_WINDOW_WEEKS,
   TAX_YEARS,
+  checkProp22,
+  steadyPaycheck,
+  weekStart,
   addDays,
   expensesByCategory,
   incomeVolatility,
@@ -77,7 +81,13 @@ export async function summaryRoutes(app: FastifyInstance) {
     const year = Number(asOf.slice(0, 4));
     const yearStart = `${year}-01-01`;
 
-    const loadFrom = from < yearStart ? from : yearStart;
+    // The paycheck looks at the 12 full weeks before the current one.
+    const thisWeek = weekStart(asOf);
+    const paycheckRange = {
+      start: addDays(thisWeek, -7 * PAYCHECK_WINDOW_WEEKS),
+      end: addDays(thisWeek, -1)
+    };
+    const loadFrom = [from, yearStart, paycheckRange.start].sort()[0] ?? from;
     const loadTo = to > asOf ? to : asOf;
     const records = await loadRecords(app.db, user.id, loadFrom, loadTo);
 
@@ -119,6 +129,11 @@ export async function summaryRoutes(app: FastifyInstance) {
       };
     }
 
+    const paycheck = steadyPaycheck(
+      weeklySeries(records, paycheckRange),
+      tax?.plan.reserveRate ?? 0
+    );
+
     return {
       range,
       asOf,
@@ -129,6 +144,11 @@ export async function summaryRoutes(app: FastifyInstance) {
       volatility: incomeVolatility(fullWeeks),
       expensesByCategory: expensesByCategory(records, range),
       tax,
+      paycheck,
+      prop22: checkProp22(records.shifts, {
+        range,
+        localMinimumWageCents: user.localMinWageCents
+      }),
       taxUnavailableReason: tax
         ? null
         : `${year} tax rates are not available yet.`
