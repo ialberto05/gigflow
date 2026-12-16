@@ -1,0 +1,21 @@
+{
+  "name": "@gigflow/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Framework-free domain logic for GigFlow: money, dates, transactions, reports and CSV import.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "papaparse": "^5.7.2"
+  },
+  "devDependencies": {
+    "@types/papaparse": "^5.5.3"
+  }
+}
