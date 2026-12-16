@@ -1,7 +1,7 @@
 # 0013: Account controls: password change, session revocation, deletion and export
 
 - **Status:** Accepted
-- **Date:** 2026-12-16
+- **Date:** 2026-12-15
 - **Extends:** [ADR 0009](0009-authentication-and-security.md)
 
 ## Context

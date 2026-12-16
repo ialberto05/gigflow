@@ -2,7 +2,7 @@
 
 **Financial management for gig workers.** GigFlow helps independent workers who earn across several platforms (rideshare, delivery, freelance marketplaces) see what they really earn, track deductible expenses and mileage, and set aside enough for quarterly taxes. The MVP focuses on workers in the United States, starting with California.
 
-> **Status: working MVP (Phase 2 of 5 complete).** Log shifts, expenses and mileage; see your true hourly pay, profit after expenses, analytics and a federal + California tax reserve. Try it in one click with the demo account. See the [roadmap](docs/ROADMAP.md) and the [Phase 2 report](docs/phase-reports/phase-2.md).
+> **Status: Phases 0–4 of 5 complete.** Log shifts, expenses and mileage; see your true hourly pay, profit after expenses, analytics, a federal + California tax reserve, a steady weekly paycheck and a California Prop 22 pay check. Try it in one click with the demo account. See the [roadmap](docs/ROADMAP.md) and the [Phase 4 report](docs/phase-reports/phase-4.md).
 
 ![GigFlow dashboard](docs/phase-reports/assets/phase-2-dashboard.png)
 
@@ -13,9 +13,11 @@ Gig income is irregular, spread across platforms and taxed differently from a pa
 - **Earnings by platform** ✅ DoorDash, Uber Eats, Instacart and more: which apps actually pay best, after expenses.
 - **True hourly pay** ✅ (earnings − expenses) ÷ hours, overall, per app and per week.
 - **Mileage and expense tracking** ✅ Categories mapped to Schedule C, IRS standard mileage deduction.
-- **Tax reserve** ✅ Federal and California estimate, "set aside X% of each payout", and the quarterly IRS and FTB payment schedule.
+- **Tax reserve** ✅ Federal and California estimate, "set aside X% of each payout", the quarterly IRS and FTB payment schedule, and a reminder 30 days before each payment.
 - **Analytics** ✅ Weekly profit, best days to work, where the money goes, income stability.
-- **Budgeting for irregular income** (planned): smooth the good and bad weeks.
+- **Steady paycheck** ✅ A weekly amount you can count on in about three weeks out of four, and the buffer to cover the rest.
+- **California Prop 22 check** ✅ Flags weeks where an app paid less than the guaranteed minimum for engaged time and miles.
+- **Your data** ✅ CSV export and all-or-nothing CSV import, password change, sign out everywhere, account deletion.
 
 GigFlow is a portfolio project, not tax advice.
 

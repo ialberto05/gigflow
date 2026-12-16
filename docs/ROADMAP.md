@@ -43,9 +43,9 @@ Retired the legacy app ([ADR 0012](adr/0012-retire-legacy-app.md)); change passw
 
 Not done (needs an email provider): password reset and email verification. Dropped: general accounts and transactions (ADR 0012).
 
-## Phase 4: Gig-worker features
+## Phase 4: Gig-worker features ✅
 
-Done in Phase 2: platforms, true hourly rate, mileage log, business expenses, quarterly tax set-aside. Remaining: California earnings check (Prop 22), irregular-income budget, platform CSV presets, due-date reminders.
+Done in Phase 2: platforms, true hourly rate, mileage log, business expenses, quarterly tax set-aside. Done in Phase 4 ([report](phase-reports/phase-4.md)): California earnings check (Prop 22), steady-paycheck budget with buffer, tax due-date reminder, CSV import. Platform CSV presets were dropped: the apps publish no stable export formats ([ADR 0015](adr/0015-steady-paycheck-and-csv-import.md)).
 
 | Feature                   | Notes                                                                                                                                                        |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |

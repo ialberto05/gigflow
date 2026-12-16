@@ -1,7 +1,7 @@
 # Phase 3 report: security, account controls and polish
 
 - **Branch:** `phase-3/security-polish`
-- **Date:** 2026-12-16
+- **Date:** 2026-12-15
 - **Goal:** harden security, give users control over their account and data, make every screen work well on a phone, and add automated accessibility checks.
 
 | Editing a shift                                | Settings                                 | Shifts on a phone                                     |

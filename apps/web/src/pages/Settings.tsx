@@ -290,7 +290,8 @@ function ImportCsv() {
       <h3>Import from CSV</h3>
       <p className="muted small">
         Use the same columns as the downloads above. If any row has a problem,
-        nothing is imported and each problem is listed by line.
+        nothing is imported and each problem is listed by line. Import each file
+        once: rows aren’t checked for duplicates.
       </p>
       <label>
         Records
