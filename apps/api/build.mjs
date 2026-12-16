@@ -19,6 +19,6 @@ await build({
   target: 'node22',
   format: 'esm',
   sourcemap: true,
-  external: [...external, 'papaparse'],
+  external,
   logLevel: 'info'
 });

@@ -14,6 +14,7 @@
   },
   "scripts": {
     "dev": "npm run dev -w @gigflow/web",
+    "dev:api": "npm run dev -w @gigflow/api",
     "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -22,7 +23,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "start": "WEB_DIST=apps/web/dist node apps/api/dist/server.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

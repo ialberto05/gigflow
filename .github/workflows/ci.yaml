@@ -33,6 +33,14 @@ jobs:
       - run: npm run typecheck
       - run: npm run coverage
       - run: npm run build
+      - name: Smoke-test the production bundle
+        run: |
+          WEB_DIST=apps/web/dist PORT=3100 node apps/api/dist/server.mjs &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3100/api/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:3100/api/health | grep -q '"ok":true'
+          curl -sf http://127.0.0.1:3100/dashboard | grep -q '<div id="root">'
+          curl -sf -X POST http://127.0.0.1:3100/api/auth/demo -c jar >/dev/null
+          curl -sf -b jar "http://127.0.0.1:3100/api/summary?from=2026-01-01&to=2026-12-31&asOf=2026-12-31" | grep -q grossCents
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 

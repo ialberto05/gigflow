@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/coverage
+legacy
+docs
+.git
+.github
+.pglite
+**/.env
+**/.env.*
+!**/.env.example
