@@ -5,7 +5,7 @@ import {
   type ExpenseCategory,
   type Platform
 } from '@gigflow/core';
-import { and, asc, desc, eq, gte, lte, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, type SQL } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -100,7 +100,7 @@ export async function recordRoutes(app: FastifyInstance) {
         .select()
         .from(table)
         .where(and(...conditions))
-        .orderBy(desc(table.date), asc(table.createdAt))
+        .orderBy(desc(table.date), desc(table.createdAt))
         .limit(MAX_ROWS);
       return { items: rows.map(toApi) };
     });

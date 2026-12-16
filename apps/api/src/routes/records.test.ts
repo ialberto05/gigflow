@@ -55,6 +55,14 @@ describe('shifts, expenses and trips', () => {
     ]);
   });
 
+  it('lists the most recently added record first within a day', async () => {
+    const request = await signUp(ctx.app);
+    await request('POST', '/api/shifts', { ...shift, payCents: 1 });
+    await request('POST', '/api/shifts', { ...shift, payCents: 2 });
+    const items = (await request('GET', '/api/shifts')).json().items;
+    expect(items.map((s: { payCents: number }) => s.payCents)).toEqual([2, 1]);
+  });
+
   it('stores expenses with optional platform and trips', async () => {
     const request = await signUp(ctx.app);
     const expense = await request('POST', '/api/expenses', {
