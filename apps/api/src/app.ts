@@ -163,13 +163,36 @@ export async function buildApp(
   // Serve the web app (single-service deployment: same origin, no CORS).
   const webDist = config.webDist;
   if (webDist && existsSync(join(webDist, 'index.html'))) {
-    await app.register(fastifyStatic, { root: webDist, wildcard: false });
+    await app.register(fastifyStatic, {
+      root: webDist,
+      wildcard: false,
+      // Serves the .br/.gz files written at build time when accepted.
+      preCompressed: true,
+      cacheControl: false,
+      setHeaders: (res, path) => {
+        // Vite puts a content hash in asset names, so they never change.
+        res.header(
+          'cache-control',
+          /[\\/]assets[\\/]/.test(path)
+            ? 'public, max-age=31536000, immutable'
+            : 'no-cache'
+        );
+      }
+    });
     app.setNotFoundHandler((request, reply) => {
-      if (request.url.startsWith('/api/') || request.method !== 'GET') {
+      const path = request.url.split('?')[0] ?? '';
+      // API routes, other methods and missing files (anything with an
+      // extension) get a real 404 instead of the app's HTML.
+      if (
+        path.startsWith('/api/') ||
+        request.method !== 'GET' ||
+        /\.[a-z0-9]+$/i.test(path)
+      ) {
         return reply
           .status(404)
           .send({ error: 'not_found', message: 'Not found.' });
       }
+      reply.header('cache-control', 'no-cache');
       return reply.sendFile('index.html'); // client-side routing
     });
   } else {

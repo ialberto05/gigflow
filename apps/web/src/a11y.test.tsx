@@ -140,14 +140,14 @@ function signedIn() {
 
 describe('accessibility (axe)', () => {
   it('sign-in page', async () => {
-    mockApi({ 'GET /api/auth/me': () => ({ status: 401, body: {} }) });
+    mockApi({ 'GET /api/auth/me': () => ({ body: { user: null } }) });
     renderWithProviders(<App />, { route: '/login' });
     await screen.findByRole('heading', { level: 1 });
     expect(await axeViolations()).toEqual([]);
   });
 
   it('privacy page, reachable signed out', async () => {
-    mockApi({ 'GET /api/auth/me': () => ({ status: 401, body: {} }) });
+    mockApi({ 'GET /api/auth/me': () => ({ body: { user: null } }) });
     renderWithProviders(<App />, { route: '/privacy' });
     await screen.findByRole('heading', { name: 'Privacy', level: 1 });
     expect(screen.getByText(/gigflow_session/)).toBeInTheDocument();

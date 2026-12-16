@@ -68,8 +68,24 @@
 * {
   box-sizing: border-box;
 }
+html {
+  /* Reserve the scrollbar's space up front, so content doesn't jump
+     sideways when a page grows tall enough to scroll (layout shift). */
+  scrollbar-gutter: stable;
+}
 body {
   margin: 0;
+}
+/* Footer stays at the bottom while a page is still loading. */
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.shell > main {
+  flex: 1 0 auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 h1,
 h2 {

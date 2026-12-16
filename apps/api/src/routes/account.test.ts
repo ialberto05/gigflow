@@ -45,12 +45,12 @@ describe('change password', () => {
     expect(
       (
         await ctx.app.inject({
-          url: '/api/auth/me',
+          url: '/api/shifts',
           headers: { cookie: second }
         })
       ).statusCode
     ).toBe(401);
-    expect((await first('GET', '/api/auth/me')).statusCode).toBe(401); // old cookie rotated out
+    expect((await first('GET', '/api/auth/me')).json().user).toBeNull(); // old cookie rotated out
     expect(
       (
         await ctx.app.inject({
@@ -82,7 +82,7 @@ describe('sign out everywhere', () => {
     expect(
       (
         await ctx.app.inject({
-          url: '/api/auth/me',
+          url: '/api/shifts',
           headers: { cookie: other }
         })
       ).statusCode
