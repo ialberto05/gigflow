@@ -57,7 +57,7 @@ nav .menu .item:last-child {
 
 .ui.blue.menu .active.item,
 .ui.menu .blue.active.item {
-  color: #3f51b5 !important;
+  color: #0f766e !important;
   border-color: rgba(0, 0, 0, 0.15) !important;
 }
 
@@ -176,7 +176,7 @@ header .ui.header h2 {
 }
 
 .ui.primary.button {
-  background-color: #3f51b5 !important;
+  background-color: #0f766e !important;
 }
 
 .ui.button {

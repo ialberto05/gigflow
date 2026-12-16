@@ -1,76 +1,48 @@
-# Money Tracker
+# GigFlow
 
-[![Code Climate](https://codeclimate.com/github/ayastreb/money-tracker/badges/gpa.svg)](https://codeclimate.com/github/ayastreb/money-tracker)
+**Financial management for gig workers.** GigFlow helps independent workers who earn across several platforms (rideshare, delivery, freelance marketplaces) see what they really earn, track deductible expenses and mileage, and set aside enough for quarterly taxes. The MVP focuses on workers in the United States, starting with California.
 
-[![Money Tracker](https://moneytracker.cc/assets/screenshot.png)](https://app.moneytracker.cc)
+> **Status: early development (Phase 0 of 5).** The app currently runs as the inherited personal-finance tracker, rebranded and cleaned up. Gig-worker features arrive in Phase 4. See the [roadmap](docs/ROADMAP.md).
 
-**WORK IN PROGRESS**
+## Why GigFlow
 
-Money Tracker is an open-source progressive web app that allows you to track your income and expenses.
+Gig income is irregular, spread across platforms and taxed differently from a paycheck: no employer withholds tax, and expenses such as mileage are deductible. Most budgeting apps assume a steady salary. GigFlow is designed around:
 
-This app can work offline on desktop, tablet and mobile.
+- **Earnings by platform:** which apps actually pay best, after expenses.
+- **True hourly rate:** net earnings ÷ hours worked, per platform.
+- **Mileage and expense tracking:** organized the way a Schedule C expects.
+- **Quarterly tax set-aside:** federal and California estimates with due-date reminders.
+- **Budgeting for irregular income:** smooth the good and bad weeks.
 
-Data is stored locally on device in [PouchDB](https://pouchdb.com/) database and can be synced to the cloud.
+GigFlow is a portfolio project, not tax advice.
 
-Implemented with [React](https://github.com/facebook/react) and [Semantic UI](https://github.com/Semantic-Org/Semantic-UI-React)
+## Running locally
+
+Requires Node.js 20+ and npm.
+
+```bash
+npm ci --force          # --force: the inherited dependency tree has peer conflicts (fixed in Phase 1)
+npm start               # http://localhost:3000
+npm test                # Jest in watch mode; CI=true npm test for a single run
+npm run build           # production build in ./build
+```
+
+On macOS without working Xcode command-line tools, add `--ignore-scripts` to `npm ci`. It skips a native PouchDB module that the browser build doesn't need. See the [Phase 0 report](docs/phase-reports/phase-0.md).
+
+Data is currently stored only in your browser (IndexedDB via PouchDB). Use **Settings → Data Export** to keep a backup.
+
+## Documentation
+
+- [Roadmap](docs/ROADMAP.md)
+- [Architecture decision records](docs/adr/)
+- [Phase reports](docs/phase-reports/)
+
+## Attribution
+
+GigFlow began as a fork of [**Money Tracker**](https://github.com/ayastreb/money-tracker) by **Anatoliy Yastreb**, an open-source income and expense tracker released under the MIT License. The original commit history is preserved in this repository. Money Tracker contributed the integer-cents money model, multi-currency support, the transaction and account model, report calculations, CSV import/export and their tests. GigFlow's gig-worker features, new architecture and backend are new work. Each phase report lists what changed.
+
+GigFlow is not affiliated with or endorsed by the original author.
 
 ## License
 
-Our software is distributed under the MIT License.
-
-## Installation
-
-### Prerequisites
-
-- npm, which you can install by running:
-
-  `npm install npm@latest –g`
-
-### How to install
-
-- Clone the repo from this website, then
-- In command line:
-  - `$ git clone https://github.com/ayastreb/money-tracker.git`
-  - `$ cd money-tracker`
-  - `$ npm install`
-  - `$ npm start`
-
-At this point you should see the app running on
-
-`http://localhost:3000`
-
-And start developing for contribution.
-
-If any questions arise, please see the [open issues](https://github.com/ayastreb/money-tracker/issues) tab as some of them might have already been answered.
-
-## Contributing
-
-If you would like to contribute, please follow these steps:
-
-1. Open an issue explaining what you want to fix
-2. Fork this project
-3. Create a `featureDev_<YourFeaturedName>` branch
-4. Add and commit your contribution (s)
-5. Push to your `featureDev_<YourFeaturedName>` branch
-6. Open a pull request (PR)
-
-As always, if any questions arise, please connect with us via our `<communication channel>` (see below).
-
-## Community Standards
-
-It is our responsibility to build a strong and welcoming community for all developers. Everyone who is willing to contribute is welcome, and her or his work will be considered if it solves an issue.
-
-Please keep in mind that everyone:
-
-- Must use a welcoming and inclusive language
-- Must be respectful of everyone’s programming skills/backgrounds
-- Must accept constructive criticism, and aim for continues improvement
-- Must support and show empathy towards other community members
-
-## Communication Channels
-
-`<please add here your preferred communication channel>`
-
-## Development Tracking
-
-See the [open issues](https://github.com/ayastreb/money-tracker/issues) for a list of proposed features (and known issues).
+MIT. See [LICENSE](LICENSE). The original copyright notice is retained as the license requires.
