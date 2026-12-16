@@ -37,14 +37,11 @@ Changed from the original plan: scrypt instead of Argon2 ([ADR 0009](adr/0009-au
 
 Still open from the original Phase 2 list: OpenAPI documentation, shared zod schemas between API and web, exchange rates (multi-currency is not needed for the U.S. MVP).
 
-## Phase 3: Core application
+## Phase 3: Security, account controls and polish ✅
 
-Next: password reset and email verification, edit records in place, platform CSV import presets, and a decision on whether general accounts and transactions (the legacy app's scope) still belong in GigFlow.
+Retired the legacy app ([ADR 0012](adr/0012-retire-legacy-app.md)); change password with session rotation, sign out everywhere, account deletion, CSV export and a per-account sign-in throttle ([ADR 0013](adr/0013-account-controls.md)); edit records in place; phone layouts; automated axe accessibility checks. → [Report](phase-reports/phase-3.md)
 
-- Rebuild the dashboard, accounts, transactions (filters, search, bulk edit), reports and settings.
-- UI: Tailwind and shadcn/ui; charts with Recharts. Mobile-first, since gig workers live on their phones.
-- Server state with TanStack Query; forms with React Hook Form and Zod.
-- Accessibility: keyboard navigation, labels, contrast, automated axe checks.
+Not done (needs an email provider): password reset and email verification. Dropped: general accounts and transactions (ADR 0012).
 
 ## Phase 4: Gig-worker features
 

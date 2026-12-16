@@ -16,3 +16,4 @@ Each ADR records one significant decision: the context, what we chose, and the c
 | [0010](0010-web-app-and-charts.md)          | Web app stack and dependency-free, accessible charts                                   | Accepted |
 | [0011](0011-tax-estimation-model.md)        | Tax reserve estimation model                                                           | Accepted |
 | [0012](0012-retire-legacy-app.md)           | Retire the legacy app from the working tree; tag `money-tracker-final`                 | Accepted |
+| [0013](0013-account-controls.md)            | Account controls: password change, session revocation, deletion and export             | Accepted |
