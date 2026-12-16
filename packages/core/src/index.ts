@@ -5,3 +5,5 @@ export * from './transactions/transactions';
 export * from './accounts/accounts';
 export * from './reports/reports';
 export * from './csv/legacyCsv';
+export * from './gig/records';
+export * from './gig/profit';
