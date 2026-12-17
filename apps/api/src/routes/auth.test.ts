@@ -116,24 +116,27 @@ describe('sign up and sign in', () => {
       headers: { cookie }
     });
     expect(out.statusCode).toBe(204);
-    expect(
-      (await ctx.app.inject({ url: '/api/auth/me', headers: { cookie } }))
-        .statusCode
-    ).toBe(401);
+    const me = await ctx.app.inject({
+      url: '/api/auth/me',
+      headers: { cookie }
+    });
+    expect(me.statusCode).toBe(200);
+    expect(me.json()).toEqual({ user: null });
   });
 });
 
 describe('request security', () => {
   it('requires a session for protected routes', async () => {
     expect((await ctx.app.inject({ url: '/api/shifts' })).statusCode).toBe(401);
+    const forged = { cookie: 'gigflow_session=forged' };
     expect(
-      (
-        await ctx.app.inject({
-          url: '/api/auth/me',
-          headers: { cookie: 'gigflow_session=forged' }
-        })
-      ).statusCode
+      (await ctx.app.inject({ url: '/api/summary', headers: forged }))
+        .statusCode
     ).toBe(401);
+    // The session check reports "signed out" for a forged cookie.
+    expect(
+      (await ctx.app.inject({ url: '/api/auth/me', headers: forged })).json()
+    ).toEqual({ user: null });
   });
 
   it('rejects state-changing requests from another origin', async () => {

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { ApiError, api, type RecordKind } from '../api';
-import { useCurrentUser } from '../auth';
+import { switchUser, useCurrentUser } from '../auth';
 
 const FILING_OPTIONS: [FilingStatus, string, string][] = [
   [
@@ -224,8 +224,7 @@ function Security() {
   const logoutAll = useMutation({
     mutationFn: api.logoutAll,
     onSuccess: () => {
-      queryClient.clear();
-      queryClient.setQueryData(['me'], null);
+      switchUser(queryClient, null);
     }
   });
   if (!user) return null;
@@ -371,8 +370,7 @@ function DeleteAccount() {
   const remove = useMutation({
     mutationFn: (password?: string) => api.deleteAccount(password),
     onSuccess: () => {
-      queryClient.clear();
-      queryClient.setQueryData(['me'], null);
+      switchUser(queryClient, null);
       void navigate('/login', { replace: true });
     }
   });

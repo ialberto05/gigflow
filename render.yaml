@@ -1,5 +1,8 @@
 # Render Blueprint: one web service (API + web app) and a PostgreSQL database.
 # Deploy: Render dashboard -> New -> Blueprint -> select this repository.
+# Free tier: the service sleeps after 15 idle minutes, and the free database
+# is deleted 30 days after creation (no backups). Fine for a demo; for real
+# data use a lasting PostgreSQL and set DATABASE_URL. See docs/DEPLOYMENT.md.
 services:
   - type: web
     name: gigflow

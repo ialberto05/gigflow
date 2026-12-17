@@ -43,3 +43,58 @@ jobs:
           curl -sf -b jar "http://127.0.0.1:3100/api/summary?from=2026-01-01&to=2026-12-31&asOf=2026-12-31" | grep -q grossCents
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
+
+  e2e:
+    name: End-to-end (Playwright, Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - run: npm test -w @gigflow/e2e
+      - name: Upload the report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7
+
+  docker:
+    name: Docker image builds and starts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: gigflow
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: gigflow
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U gigflow" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t gigflow .
+      - name: Run against PostgreSQL and check health, app shell and demo
+        run: |
+          docker run -d --name gigflow --network host \
+            -e DATABASE_URL=postgres://gigflow:ci-only-password@127.0.0.1:5432/gigflow \
+            -e PORT=3300 gigflow
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3300/api/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:3300/api/health | grep -q '"ok":true'
+          curl -sf http://127.0.0.1:3300/login | grep -q '<div id="root">'
+          curl -sf -X POST http://127.0.0.1:3300/api/auth/demo -c jar >/dev/null
+          curl -sf -b jar http://127.0.0.1:3300/api/shifts | grep -q payCents
+      - name: Container logs
+        if: always()
+        run: docker logs gigflow || true

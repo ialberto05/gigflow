@@ -241,7 +241,11 @@ export interface Segment {
   color: string;
 }
 
-/** One whole split into parts (tall segmented bar), with a legend. */
+/**
+ * One whole split into parts (tall segmented bar), with a legend that
+ * carries each share. Shares sit in the legend, in text colour, because
+ * white text on the lighter series fills fails WCAG contrast.
+ */
 export function SegmentedBar({
   segments,
   format,
@@ -273,11 +277,6 @@ export function SegmentedBar({
               onFocus={() => setActive(s.key)}
               onBlur={() => setActive(null)}
             >
-              {share >= 0.12 && (
-                <span className="segment-label">
-                  {Math.round(share * 100)}%
-                </span>
-              )}
               {active === s.key && (
                 <Tooltip
                   title={s.label}
@@ -297,7 +296,10 @@ export function SegmentedBar({
               style={{ background: s.color }}
               aria-hidden="true"
             />
-            {s.label}
+            {s.label}{' '}
+            <span className="legend-share">
+              {Math.round((s.value / total) * 100)}%
+            </span>
           </li>
         ))}
       </ul>

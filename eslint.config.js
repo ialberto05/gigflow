@@ -14,6 +14,11 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser, ...globals.node } }
   },
   {
+    // Build and maintenance scripts run in Node.
+    files: ['**/*.{js,mjs}'],
+    languageOptions: { globals: globals.node }
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules

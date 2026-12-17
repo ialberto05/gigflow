@@ -43,3 +43,15 @@ describe('loadConfig', () => {
     });
   });
 });
+
+describe('LOG_LEVEL', () => {
+  it('defaults to info in production and silent otherwise, and rejects typos', () => {
+    expect(
+      loadConfig({ NODE_ENV: 'production', DATABASE_URL: 'postgres://x' })
+        .logLevel
+    ).toBe('info');
+    expect(loadConfig({}).logLevel).toBe('silent');
+    expect(loadConfig({ LOG_LEVEL: 'debug' }).logLevel).toBe('debug');
+    expect(() => loadConfig({ LOG_LEVEL: 'verbose' })).toThrow(/LOG_LEVEL/);
+  });
+});

@@ -68,8 +68,24 @@
 * {
   box-sizing: border-box;
 }
+html {
+  /* Reserve the scrollbar's space up front, so content doesn't jump
+     sideways when a page grows tall enough to scroll (layout shift). */
+  scrollbar-gutter: stable;
+}
 body {
   margin: 0;
+}
+/* Footer stays at the bottom while a page is still loading. */
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.shell > main {
+  flex: 1 0 auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 h1,
 h2 {
@@ -618,9 +634,9 @@ legend {
 .segment.is-active {
   filter: brightness(1.1);
 }
-.segment-label {
-  font-size: 0.8rem;
-  font-weight: 600;
+.legend-share {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
 }
 .legend {
   list-style: none;
@@ -1031,4 +1047,19 @@ h3 {
 .form-error ul {
   margin: 6px 0 0;
   padding-left: 20px;
+}
+.prose {
+  max-width: 68ch;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+.prose h2 {
+  margin-top: 28px;
+}
+.prose li + li {
+  margin-top: 6px;
+}
+.login-footer {
+  text-align: center;
+  margin-top: 16px;
 }

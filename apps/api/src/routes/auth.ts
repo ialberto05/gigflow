@@ -127,9 +127,9 @@ export async function authRoutes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
-  app.get('/api/auth/me', async (request) => ({
-    user: requireUser(request.user)
-  }));
+  // Signed out is a normal state, not an error: { user: null } with 200,
+  // so browsers don't log a failed request on every visit.
+  app.get('/api/auth/me', async (request) => ({ user: request.user }));
 
   app.put('/api/profile', async (request) => {
     const user = requireUser(request.user);

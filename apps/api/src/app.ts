@@ -48,12 +48,34 @@ export function requireUser(user: SessionUser | null): SessionUser {
   return user;
 }
 
+/**
+ * Structured JSON logs (pino). Credentials never reach the log: Fastify's
+ * default serializers omit headers, and the redaction below keeps it that
+ * way if a serializer is ever widened.
+ */
+export const LOG_REDACT = [
+  'req.headers.cookie',
+  'req.headers.authorization',
+  'res.headers["set-cookie"]',
+  'req.body.password',
+  'req.body.currentPassword',
+  'req.body.newPassword'
+];
+
 export async function buildApp(
   db: Db,
-  config: AppConfig
+  config: AppConfig,
+  { logStream }: { logStream?: NodeJS.WritableStream } = {}
 ): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: config.isProduction ? { level: 'info' } : false,
+    logger:
+      config.logLevel === 'silent'
+        ? false
+        : {
+            level: config.logLevel,
+            redact: { paths: LOG_REDACT, censor: '[redacted]' },
+            ...(logStream ? { stream: logStream } : {})
+          },
     trustProxy: config.trustProxy,
     bodyLimit: 64 * 1024
   });
@@ -99,6 +121,11 @@ export async function buildApp(
     request.user = token ? await userForToken(db, token) : null;
   });
 
+  // Lets a user quote an ID that matches the server log line.
+  app.addHook('onSend', async (request, reply) => {
+    reply.header('x-request-id', request.id);
+  });
+
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof ZodError) {
       return reply.status(400).send({
@@ -136,13 +163,36 @@ export async function buildApp(
   // Serve the web app (single-service deployment: same origin, no CORS).
   const webDist = config.webDist;
   if (webDist && existsSync(join(webDist, 'index.html'))) {
-    await app.register(fastifyStatic, { root: webDist, wildcard: false });
+    await app.register(fastifyStatic, {
+      root: webDist,
+      wildcard: false,
+      // Serves the .br/.gz files written at build time when accepted.
+      preCompressed: true,
+      cacheControl: false,
+      setHeaders: (res, path) => {
+        // Vite puts a content hash in asset names, so they never change.
+        res.header(
+          'cache-control',
+          /[\\/]assets[\\/]/.test(path)
+            ? 'public, max-age=31536000, immutable'
+            : 'no-cache'
+        );
+      }
+    });
     app.setNotFoundHandler((request, reply) => {
-      if (request.url.startsWith('/api/') || request.method !== 'GET') {
+      const path = request.url.split('?')[0] ?? '';
+      // API routes, other methods and missing files (anything with an
+      // extension) get a real 404 instead of the app's HTML.
+      if (
+        path.startsWith('/api/') ||
+        request.method !== 'GET' ||
+        /\.[a-z0-9]+$/i.test(path)
+      ) {
         return reply
           .status(404)
           .send({ error: 'not_found', message: 'Not found.' });
       }
+      reply.header('cache-control', 'no-cache');
       return reply.sendFile('index.html'); // client-side routing
     });
   } else {
