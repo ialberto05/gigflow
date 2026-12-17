@@ -40,7 +40,7 @@ There are no other secrets. Sessions are random tokens stored hashed in the data
 
 ## Security built in
 
-- Cookies are `Secure`, `HttpOnly` and `SameSite=Lax` in production, and HSTS is sent. HTTPS itself would come from the reverse proxy.
+- Cookies are `Secure`, `HttpOnly` and `SameSite=Lax` in production. HSTS is sent on HTTPS requests only (detected through the proxy when `TRUST_PROXY` is on), so plain-HTTP local use is never forced to HTTPS. HTTPS itself would come from the reverse proxy.
 - Content Security Policy with `default-src 'self'`; no third-party scripts.
 - Passwords hashed with scrypt (OWASP parameters). Rate limits per IP, and a lockout per account after 10 failed sign-ins.
 - Requests that change data from another origin are rejected.

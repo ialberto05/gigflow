@@ -3,8 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * End-to-end tests against the production bundle (npm run build first):
  * the API serving the built web app, with a fresh in-memory database.
- * CI uses Playwright's Chromium; locally, installed Google Chrome works too
- * (PW_CHANNEL=chrome) so no browser download is needed.
+ * Runs in Chromium and WebKit (Safari's engine), desktop and phone. Locally,
+ * installed Google Chrome can replace Chromium (PW_CHANNEL=chrome); WebKit
+ * needs `npx playwright install webkit` once.
  */
 const PORT = 3200;
 const channel = process.env.PW_CHANNEL;
@@ -44,6 +45,20 @@ export default defineConfig({
       dependencies: ['setup'],
       grep: /@phone/,
       use: { ...devices['Pixel 7'], ...browser, storageState: DEMO_STATE }
+    },
+    // Safari's engine: catches WebKit-only behaviour that Chrome forgives
+    // (e.g. upgrade-insecure-requests on http://localhost).
+    {
+      name: 'safari',
+      dependencies: ['setup'],
+      grepInvert: /@phone/,
+      use: { ...devices['Desktop Safari'], storageState: DEMO_STATE }
+    },
+    {
+      name: 'iphone',
+      dependencies: ['setup'],
+      grep: /@phone/,
+      use: { ...devices['iPhone 14'], storageState: DEMO_STATE }
     }
   ],
   webServer: {
