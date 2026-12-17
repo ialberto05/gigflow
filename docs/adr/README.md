@@ -20,3 +20,4 @@ Each ADR records one significant decision: the context, what we chose, and the c
 | [0014](0014-prop-22-earnings-check.md)         | California Prop 22 earnings check                                                      | Accepted |
 | [0015](0015-steady-paycheck-and-csv-import.md) | Steady paycheck budget and all-or-nothing CSV import                                   | Accepted |
 | [0016](0016-testing-and-performance.md)        | End-to-end testing, performance budget and serving strategy                            | Accepted |
+| [0017](0017-github-only-portfolio.md)          | GitHub-only portfolio project: no public hosting; Render blueprint removed             | Accepted |

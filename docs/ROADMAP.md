@@ -31,7 +31,7 @@ Delivered: [product docs](product/), monorepo, `@gigflow/core` with tests, Vite 
 
 ## Phase 2: Gig-worker MVP ✅
 
-Delivered as a vertical slice through every layer instead of the layered plan below ([ADR 0007](adr/0007-phase-2-vertical-slice.md)): gig records, true profit and hourly pay, federal and California tax reserve, analytics, a Fastify + PostgreSQL API with session auth, the web app with dashboard and taxes screens, a one-click demo, and Docker/Render deployment. → [Report](phase-reports/phase-2.md)
+Delivered as a vertical slice through every layer instead of the layered plan below ([ADR 0007](adr/0007-phase-2-vertical-slice.md)): gig records, true profit and hourly pay, federal and California tax reserve, analytics, a Fastify + PostgreSQL API with session auth, the web app with dashboard and taxes screens, a one-click demo, and Docker/Render deployment (the Render blueprint was later removed, [ADR 0017](adr/0017-github-only-portfolio.md)). → [Report](phase-reports/phase-2.md)
 
 Changed from the original plan: scrypt instead of Argon2 ([ADR 0009](adr/0009-authentication-and-security.md)); PGlite instead of Testcontainers for database tests ([ADR 0008](adr/0008-api-and-persistence.md)); plain CSS and our own accessible charts instead of Tailwind, shadcn/ui and Recharts ([ADR 0010](adr/0010-web-app-and-charts.md)).
 
@@ -75,7 +75,7 @@ All tax rates, thresholds and dates live in a versioned `tax-config` file with s
 
 Deferred, with reasons in the analytics write-up: earnings by hour of day (needs shift start times), a tax-readiness score, and opt-in product analytics.
 
-What remains is the deployment itself, which needs the owner's hosting account.
+GigFlow is intentionally not hosted publicly: it is a GitHub portfolio project that runs locally with one command ([ADR 0017](adr/0017-github-only-portfolio.md)).
 
 ## Later (post-MVP)
 

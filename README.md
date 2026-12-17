@@ -13,7 +13,7 @@
 
 ![GigFlow dashboard](docs/screenshots/dashboard-light.png)
 
-> GigFlow is a portfolio project by **Alberto Estrada**, built on the open-source [Money Tracker](https://github.com/ayastreb/money-tracker) by Anatoliy Yastreb (MIT). Tax and Prop 22 figures are planning estimates, not tax or legal advice.
+> A full-stack portfolio project by **Alberto Estrada**, built on the open-source [Money Tracker](https://github.com/ayastreb/money-tracker) by Anatoliy Yastreb (MIT). GigFlow is not hosted publicly: [run it locally](#run-it-locally) with one install command and choose **Try the demo**. Tax and Prop 22 figures are planning estimates, not tax or legal advice.
 
 ## Why
 
@@ -28,7 +28,7 @@ Gig income is irregular, spread across apps and taxed differently from a paychec
 | When should I work?                       | **Best days to work**, weekly profit trend, income stability                                                                            |
 | Can I get my data out?                    | **CSV export and import**, account deletion, sign-out everywhere                                                                        |
 
-Try it without signing up: choose **Try the demo** for an account seeded with realistic data, from January 1 or covering at least the last 12 weeks.
+Once it's running locally, choose **Try the demo** for an account seeded with realistic data, from January 1 or covering at least the last 12 weeks. No sign-up is needed.
 
 ## Screenshots
 
@@ -39,6 +39,18 @@ Try it without signing up: choose **Try the demo** for an account seeded with re
 | Taxes                                   | Shifts on a phone                                       | Sign in                                  |
 | --------------------------------------- | ------------------------------------------------------- | ---------------------------------------- |
 | ![Tax plan](docs/screenshots/taxes.png) | ![Shifts on a phone](docs/screenshots/phone-shifts.png) | ![Sign in](docs/screenshots/sign-in.png) |
+
+## Tech stack
+
+| Layer        | Technology                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Language     | TypeScript 6 (strict) across all workspaces; npm workspaces monorepo                                             |
+| Frontend     | React 19, React Router 7, TanStack Query 5, Vite 8; hand-built accessible SVG charts; CSS with light/dark themes |
+| Backend      | Node.js 22+, Fastify 5, zod 4 validation, helmet (CSP/HSTS), rate limiting, scrypt password hashing              |
+| Data         | PostgreSQL with Drizzle ORM and SQL migrations; PGlite (PostgreSQL in WebAssembly) for development and tests     |
+| Domain logic | `@gigflow/core`: framework-free TypeScript for money, tax, analytics, Prop 22, budgeting and CSV (Papa Parse)    |
+| Testing      | Vitest, Testing Library, axe-core, Playwright (with @axe-core/playwright), Lighthouse                            |
+| Delivery     | GitHub Actions (Node 22/24/26 matrix, end-to-end tests, Docker image check), CodeQL, Dependabot, Docker          |
 
 ## Architecture
 
@@ -66,13 +78,13 @@ flowchart LR
 - **`apps/web`:** a responsive single-page app with light and dark themes.
 - **`e2e`:** Playwright tests against the production bundle.
 
-Design decisions are recorded in [16 ADRs](docs/adr/). Every formula is explained in [analytics methods](docs/analytics-methods.md).
+Design decisions are recorded in [17 ADRs](docs/adr/). Every formula is explained in [analytics methods](docs/analytics-methods.md).
 
 ## Quality
 
 | Area          | Evidence                                                                                                                                                                                                                                           |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests         | 217 unit and API tests (Vitest; the API tests run against real PostgreSQL via PGlite). Tax math is checked against an independent decimal implementation.                                                                                          |
+| Tests         | 219 unit and API tests (Vitest; the API tests run against real PostgreSQL via PGlite). Tax math is checked against an independent decimal implementation.                                                                                          |
 | End-to-end    | Playwright: sign-up through editing a shift, the demo, CSV import errors, phone layout. Runs in CI on every pull request.                                                                                                                          |
 | Accessibility | axe WCAG 2.2 AA with colour contrast on every page, light and dark. Charts have table views and keyboard tooltips.                                                                                                                                 |
 | Performance   | Lighthouse 97–100 on mobile and desktop; 96 KiB of compressed JavaScript; no layout shift                                                                                                                                                          |
@@ -81,23 +93,45 @@ Design decisions are recorded in [16 ADRs](docs/adr/). Every formula is explaine
 
 ## Run it locally
 
-Requires Node.js 22.12+ and npm. No database setup is needed: development and tests use embedded PostgreSQL.
+**Prerequisites:** [Node.js](https://nodejs.org) 22.12 or newer (npm comes with it) and Git. You don't need a database, Docker or any accounts: GigFlow uses embedded PostgreSQL locally.
 
 ```bash
+git clone https://github.com/ialberto05/gigflow.git
+cd gigflow
 npm ci                       # install every workspace
-npm run dev:api              # API on http://127.0.0.1:3000
-npm run dev                  # web app on http://localhost:5173 (second terminal)
-
-npm run check                # format, lint, typecheck, unit and API tests
-npm run test:e2e             # build, then Playwright (PW_CHANNEL=chrome uses installed Chrome)
-npm run build && npm start   # production build, served by the API on :3000
 ```
 
-Configuration is optional locally; see [`apps/api/.env.example`](apps/api/.env.example).
+**Development** (hot reload), in two terminals:
 
-## Deploy
+```bash
+npm run dev:api              # API on http://127.0.0.1:3000
+npm run dev                  # web app on http://localhost:5173
+```
 
-One container plus PostgreSQL, on free tiers. The [**deployment guide**](docs/DEPLOYMENT.md) covers the Render blueprint, any Docker host, every environment variable, the security checklist and the free-tier limits.
+Open http://localhost:5173 and choose **Try the demo**, or create an account. Data is kept in memory and resets when the API restarts. To keep it between runs, copy [`apps/api/.env.example`](apps/api/.env.example) to `apps/api/.env`.
+
+**Production build**, served by the API from one origin:
+
+```bash
+npm run build && npm start   # http://127.0.0.1:3000
+```
+
+**Checks:**
+
+```bash
+npm run check                # format, lint, typecheck, unit and API tests (what CI runs)
+npm run coverage             # tests with a coverage report
+npm run test:e2e             # production build + Playwright end-to-end tests
+                             # first run: npx playwright install chromium
+                             # or use installed Chrome: PW_CHANNEL=chrome npm run test:e2e
+```
+
+## Production readiness
+
+GigFlow is deliberately not hosted ([ADR 0017](docs/adr/0017-github-only-portfolio.md)), but it is built to run in production:
+
+- CI builds the Docker image and runs it against PostgreSQL 17 on every pull request.
+- Production configuration, environment variables and the built-in security are documented in the [self-hosting notes](docs/DEPLOYMENT.md).
 
 ## Inherited vs. built
 
@@ -123,7 +157,7 @@ GigFlow is a fork of Money Tracker (2017: Create React App, PouchDB/CouchDB, mul
 ## Documentation
 
 - [Product definition](docs/product/) · [Roadmap](docs/ROADMAP.md) · [Phase reports](docs/phase-reports/)
-- [Architecture decision records](docs/adr/) · [Analytics methods](docs/analytics-methods.md) · [Deployment](docs/DEPLOYMENT.md)
+- [Architecture decision records](docs/adr/) · [Analytics methods](docs/analytics-methods.md) · [Self-hosting notes](docs/DEPLOYMENT.md)
 
 ## Attribution and license
 
