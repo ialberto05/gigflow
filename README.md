@@ -84,8 +84,8 @@ Design decisions are recorded in [17 ADRs](docs/adr/). Every formula is explaine
 
 | Area          | Evidence                                                                                                                                                                                                                                           |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests         | 220 unit and API tests (Vitest; the API tests run against real PostgreSQL via PGlite). Tax math is checked against an independent decimal implementation.                                                                                          |
-| End-to-end    | Playwright: sign-up through editing a shift, the demo, CSV import errors, phone layout. Runs in CI on every pull request.                                                                                                                          |
+| Tests         | 222 unit and API tests (Vitest; the API tests run against real PostgreSQL via PGlite). Tax math is checked against an independent decimal implementation.                                                                                          |
+| End-to-end    | Playwright in Chromium and WebKit (Safari), desktop and phone: sign-up through editing a shift, the demo, CSV import errors, phone layout. Runs in CI on every pull request.                                                                       |
 | Accessibility | axe WCAG 2.2 AA with colour contrast on every page, light and dark. Charts have table views and keyboard tooltips.                                                                                                                                 |
 | Performance   | Lighthouse 97–100 on mobile and desktop; 96 KiB of compressed JavaScript; no layout shift                                                                                                                                                          |
 | Security      | scrypt password hashing, hashed session tokens, `HttpOnly` `Secure` `SameSite` cookies, CSP and HSTS, origin checks, per-IP and per-account rate limits, CSV formula-injection guard, log redaction. CodeQL, Dependabot and `npm audit` run in CI. |
@@ -122,7 +122,7 @@ npm run build && npm start   # http://127.0.0.1:3000
 npm run check                # format, lint, typecheck, unit and API tests (what CI runs)
 npm run coverage             # tests with a coverage report
 npm run test:e2e             # production build + Playwright end-to-end tests
-                             # first run: npx playwright install chromium
+                             # first run: npx playwright install chromium webkit
                              # or use installed Chrome: PW_CHANNEL=chrome npm run test:e2e
 ```
 
