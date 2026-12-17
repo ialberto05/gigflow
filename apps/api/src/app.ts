@@ -91,8 +91,23 @@ export async function buildApp(
         imgSrc: ["'self'", 'data:'],
         styleSrc: ["'self'", "'unsafe-inline'"],
         objectSrc: ["'none'"],
-        frameAncestors: ["'none'"]
+        frameAncestors: ["'none'"],
+        // helmet adds this by default. Over plain HTTP (local use) Safari
+        // then rewrites our own script and CSS URLs to https:// and the
+        // page stays blank; over HTTPS every asset is already same-origin
+        // HTTPS, so the directive adds nothing.
+        upgradeInsecureRequests: null
       }
+    },
+    // HSTS is only meaningful on HTTPS; it is added per request below.
+    strictTransportSecurity: false
+  });
+  app.addHook('onSend', async (request, reply) => {
+    if (request.protocol === 'https') {
+      reply.header(
+        'strict-transport-security',
+        'max-age=31536000; includeSubDomains'
+      );
     }
   });
   await app.register(cookie);

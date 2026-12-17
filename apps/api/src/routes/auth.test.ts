@@ -158,6 +158,29 @@ describe('request security', () => {
     expect(response.headers['x-content-type-options']).toBe('nosniff');
   });
 
+  it('never forces HTTPS on a plain-HTTP origin (Safari blank page)', async () => {
+    const response = await ctx.app.inject({ url: '/api/health' });
+    expect(response.headers['content-security-policy']).not.toContain(
+      'upgrade-insecure-requests'
+    );
+    expect(response.headers['strict-transport-security']).toBeUndefined();
+  });
+
+  it('sends HSTS when served over HTTPS behind a trusted proxy', async () => {
+    const proxied = await createTestApp({ trustProxy: true });
+    try {
+      const response = await proxied.app.inject({
+        url: '/api/health',
+        headers: { 'x-forwarded-proto': 'https' }
+      });
+      expect(response.headers['strict-transport-security']).toBe(
+        'max-age=31536000; includeSubDomains'
+      );
+    } finally {
+      await proxied.close();
+    }
+  });
+
   it('rate-limits login attempts', async () => {
     const attempts = [];
     for (let i = 0; i < 11; i++)
