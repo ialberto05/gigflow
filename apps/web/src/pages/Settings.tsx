@@ -114,7 +114,11 @@ function LocalMinimumWage() {
           }
         />
       </label>
-      <button type="submit" disabled={update.isPending}>
+      <button
+        type="submit"
+        className="button button-secondary"
+        disabled={update.isPending}
+      >
         Save wage
       </button>
       {(error ?? update.error) && (
@@ -310,7 +314,11 @@ function ImportCsv() {
         CSV file
         <input name="file" type="file" accept=".csv,text/csv" required />
       </label>
-      <button type="submit" disabled={importCsv.isPending}>
+      <button
+        type="submit"
+        className="button button-secondary"
+        disabled={importCsv.isPending}
+      >
         {importCsv.isPending ? 'Importing…' : 'Import'}
       </button>
       <div role="status">{done && <p className="success">{done}</p>}</div>
