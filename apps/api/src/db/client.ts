@@ -28,18 +28,25 @@ function migrationsFolder(): string {
 }
 
 /**
+ * Pool options for a PostgreSQL URL. TLS is configured by the URL's
+ * `sslmode` (pg then verifies the server certificate), and SCRAM channel
+ * binding is enabled when the URL asks for it with `channel_binding=require`.
+ */
+export function pgPoolOptions(url: string): pg.PoolConfig {
+  return {
+    connectionString: url,
+    enableChannelBinding: /[?&]channel_binding=require\b/.test(url)
+  };
+}
+
+/**
  * PostgreSQL when DATABASE_URL is set (production); otherwise PGlite, a
  * full Postgres compiled to WebAssembly, in memory or in a local folder.
  * Tests and local development get real Postgres without Docker (ADR 0008).
  */
 export function createDatabase(url?: string): Database {
   if (url?.startsWith('postgres')) {
-    const pool = new pg.Pool({
-      connectionString: url,
-      ssl: url.includes('sslmode=require')
-        ? { rejectUnauthorized: true }
-        : undefined
-    });
+    const pool = new pg.Pool(pgPoolOptions(url));
     const db = drizzlePg(pool, { schema });
     return {
       db,
