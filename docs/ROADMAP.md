@@ -60,16 +60,22 @@ Done in Phase 2: platforms, true hourly rate, mileage log, business expenses, qu
 
 All tax rates, thresholds and dates live in a versioned `tax-config` file with source links (IRS, California FTB), so yearly updates are data changes. Every tax screen shows a "not tax advice" notice.
 
-## Phase 5: Analytics, polish and launch
+## Phase 5: Testing, performance and launch readiness ✅
 
-Done in Phase 2: income volatility, best weekdays, seeded demo account, deployment configuration with health checks. Remaining: the items below.
+[Report](phase-reports/phase-5.md). Done:
 
-- **Insights (analytics skills):** income volatility (coefficient of variation), best days and hours by platform, expense-ratio trends, tax-readiness score. Methods documented in a short analysis write-up.
-- Seeded demo account so reviewers can try it in one click.
-- Playwright end-to-end tests on the main flows. Lighthouse ≥ 90.
-- Deploy the web app, the API and managed Postgres. Health checks and structured logging.
-- Our own privacy policy. Opt-in, privacy-friendly analytics.
-- Portfolio packaging: README screenshots or GIF, architecture diagram, "inherited vs. built" summary, case-study write-up.
+- Playwright end-to-end tests in CI, including WCAG 2.2 AA checks with colour contrast in light and dark mode
+- Lighthouse 97–100 on every page
+- Structured logging with redaction
+- Privacy page
+- Docker image verified in CI against PostgreSQL 17
+- [Deployment guide](DEPLOYMENT.md)
+- [Analytics methods](analytics-methods.md)
+- README with screenshots, an architecture diagram and the inherited-vs-built summary
+
+Deferred, with reasons in the analytics write-up: earnings by hour of day (needs shift start times), a tax-readiness score, and opt-in product analytics.
+
+What remains is the deployment itself, which needs the owner's hosting account.
 
 ## Later (post-MVP)
 
